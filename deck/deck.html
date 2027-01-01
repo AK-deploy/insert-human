@@ -85,7 +85,7 @@ ul { margin: 0; padding-left: 22px; } li { margin: 0 0 8px; }
       <h1 style="font-size:38px">Play five seconds. Then watch the machines try your round.</h1>
       <table>
         <tr><td><b>Makers</b></td><td>file tiny games. One text file: a 128 by 128 screen, at most 8 seconds, one tap to answer.</td></tr>
-        <tr><td><b>People</b></td><td>play them in a web arcade. No account. That gives every game a human pass rate.</td></tr>
+        <tr><td><b>People</b></td><td>play them in a web arcade. No account. Anyone can play; the pay moves only on plays from people the validator invited.</td></tr>
         <tr><td><b class="m">Machines</b></td><td>are game-playing programs, filed by miners. A machine is scored only on games filed after it.</td></tr>
       </table>
     </div>
@@ -104,7 +104,7 @@ ul { margin: 0; padding-left: 22px; } li { margin: 0 0 8px; }
     <div>
       <table>
         <tr><td><b>A game</b></td><td>is paid for evidence per second: how far people's pass rate (lower bound) stands above the best machine's (upper bound), divided by how long people take.</td></tr>
-        <tr><td><b class="m">A machine</b></td><td>is paid for passing games that people pass and that were first filed after it. Beating a game it had seen earns nothing.</td></tr>
+        <tr><td><b class="m">A machine</b></td><td>is paid for the rounds it wins that no earlier machine wins, on games filed after it that people pass. A copy adds nothing, so it earns nothing.</td></tr>
         <tr><td><b>The rest</b></td><td>goes to the owner's UID and the chain burns it. This epoch: {{BURN}}.</td></tr>
       </table>
     </div>
@@ -113,18 +113,17 @@ ul { margin: 0; padding-left: 22px; } li { margin: 0 0 8px; }
 
 <section>
   <div class="kick"><span>What a cheat earns</span><span>Incentive mechanism design</span></div>
-  <h1>Every rule here has a test in the repository.</h1>
+  <h1>Thirteen cheats, each carried out. Ten earn nothing.</h1>
   <table>
-    <tr><th>Someone tries to</th><th>What happens</th><th>Why</th></tr>
-    <tr><td>file another maker's game</td><td><span class="tag">0</span></td><td>The first block a file was seen at decides whose it is. The copy takes nothing from its maker either.</td></tr>
-    <tr><td>file an old game again, so machines look new to it</td><td><span class="tag">0</span></td><td>The validator keeps every file's first block and publishes it with each epoch.</td></tr>
-    <tr><td>file a machine built for a game already out</td><td><span class="tag">0 on that game</span></td><td>A machine is paid only for games filed after it.</td></tr>
-    <tr><td>file a game only its maker can pass</td><td><span class="tag">0</span></td><td>People must pass it first: at least 6 in 10, by the lower bound.</td></tr>
-    <tr><td>file a game luck can pass</td><td><span class="tag">refused</span></td><td>Two reference tappers, 400 rounds: above 34 in 100 the game is out.</td></tr>
-    <tr><td>feed one machine with a maker's own easy games</td><td><span class="tag">one voice</span></td><td>A machine's score is averaged per maker, not per game.</td></tr>
-    <tr><td>play their own game to raise its human rate</td><td><span class="tag r">works today</span></td><td>A play proves the taps win, not whose hand made them. Not solved: see the last page.</td></tr>
+    <tr><th>Someone tries to</th><th>It earned</th><th>Why</th></tr>
+    <tr><td>copy the paid machine: byte for byte, with a comment added, with every tap moved a pixel</td><td><span class="tag">0</span></td><td>A machine is paid for rounds no earlier machine wins. A copy wins the same rounds.</td></tr>
+    <tr><td>file a machine built for a game already out</td><td><span class="tag">0</span></td><td>A machine is paid only for games filed after it. The game falls.</td></tr>
+    <tr><td>file another maker's game, or an old game again</td><td><span class="tag">0</span></td><td>The validator keeps every file's first block and publishes it with each epoch.</td></tr>
+    <tr><td>file a game luck can win, or one that reads the clock</td><td><span class="tag">refused</span></td><td>Two reference tappers over 400 rounds set the bar; the loader refuses the rest.</td></tr>
+    <tr><td>win a game with nothing to see, 6,000 times, by script</td><td><span class="tag">0</span></td><td>Only invited seats move the pay, three plays a seat. Open plays are shown, not paid on.</td></tr>
+    <tr><td>two invited people who are the maker; a re-skin of a standing game; a maker working with a machine owner</td><td><span class="tag r">still earn</span></td><td>4.0%, 5.2% and 7.2% of an epoch in the test world. What each needs is on the last page.</td></tr>
   </table>
-  <p class="src">tests/score.test.mjs, tests/history.test.mjs, docs/MECHANISM.md. Every play is a list of taps that anyone can replay; a machine's rounds are drawn from a block hash.</p>
+  <p class="src">node tools/attacks.mjs carries out all thirteen with real files through the validator's own code, on every push. Its people are stand-ins: a script in four seats. docs/MECHANISM.md.</p>
 </section>
 
 <section>
@@ -191,8 +190,8 @@ ul { margin: 0; padding-left: 22px; } li { margin: 0 0 8px; }
     </div>
     <div>
       <h2>Not solved</h2>
-      <ul><li><b>It cannot prove a person played.</b> A maker can play their own game.</li><li><b>One validator, ours.</b> Nobody else has scored an epoch yet.</li><li><b>Near-copies.</b> One changed character makes an old game look new.</li><li><b>Narrow games.</b> Seeing and acting on a clock, nothing about reasoning.</li><li><b>Small machines.</b> Programs of a few dozen lines; no frontier model is wired in.</li></ul>
-      <p style="font-size:17px">All ten, with what each would earn an attacker today: docs/UNSOLVED.md.</p>
+      <ul><li><b>A seat is the validator's word,</b> not a proof of a person. A maker who holds every seat on a game can still pass it by script.</li><li><b>One validator, ours.</b> Nobody else has scored an epoch yet.</li><li><b>Re-skins and friends.</b> A standing game in new colours is paid too; a maker can feed a friend's machine one voice.</li><li><b>Narrow games.</b> Seeing and acting on a clock, nothing about reasoning.</li><li><b>Small machines.</b> Programs of a few dozen lines; no frontier model is wired in.</li></ul>
+      <p style="font-size:17px">All twelve, with what each would earn an attacker today: docs/UNSOLVED.md.</p>
     </div>
   </div>
 </section>
