@@ -20,8 +20,8 @@ const machines = latest.machines.filter((m) => m.state === 'live').sort((a, b) =
 const rounds = [];
 let at = 0, busy = false;
 
-duel($('duel'), latest.line.people, latest.line.machine);
-if (latest.line.people === null) $('tally').textContent = 'No one has played yet.';
+// Two big numbers: people against the best machine. Until somebody has played there is nothing to show.
+if (latest.line.people === null) { $('duel').hidden = true; $('tally').hidden = true; } else duel($('duel'), latest.line.people, latest.line.machine);
 if (chain && chain.netuid !== null && chain.netuid !== undefined) $('net').textContent = 'Bittensor testnet, subnet ' + chain.netuid;
 clock(); setInterval(clock, 1000);
 function clock() {
@@ -60,7 +60,8 @@ async function play() {
   if (round) fetch('/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: g.hash, seed, token: round.token, taps: mine.taps, session }) }).catch(() => {});
   await wait(600);
   // the same round, played by every machine on file
-  $('minis').hidden = false; $('say').textContent = 'Now the machines.';
+  $('minis').hidden = false;
+  $('say').textContent = (mine.pass ? 'You got it.' : mine.taps.length ? 'The answer is marked in yellow.' : 'Too late. The answer is in yellow.') + ' Now the machines.';
   const theirs = await Promise.all(minis.map(async (x) => {
     try {
       if (!x.screen) x.screen = await makeScreen(x.el, { label: x.m.id + ' playing your round' });
@@ -74,7 +75,7 @@ async function play() {
 }
 
 function draw() {
-  document.querySelector('.play').classList.remove('fresh');
+  document.querySelector('.play').classList.remove('fresh'); $('duel').hidden = false; $('tally').hidden = false;
   const me = rounds.filter((r) => r.me).length;
   const best = Math.max(0, ...machines.map((_, i) => rounds.filter((r) => r.them[i]).length));
   // after your first round the two big numbers are yours: rounds you won, rounds the best machine won

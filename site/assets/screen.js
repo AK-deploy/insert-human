@@ -36,6 +36,11 @@ function runner() {
         }
     }
   }
+  function word(str, x, y, colour) {               // small letters at a place, on a dark patch, kept inside the screen
+    const w = str.length * 6 - 1; x = Math.max(2, Math.min(W - w - 3, x)); y = Math.max(2, Math.min(W - 10, y));
+    for (let j = y - 2; j < y + 9; j++) for (let i = x - 2; i < x + w + 2; i++) over[j * W + i] = 0;
+    for (let k = 0; k < str.length; k++) { const g = FONT[str[k]] || FONT['?']; for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (g[r * 5 + c] === '1') over[(y + r) * W + x + k * 6 + c] = colour; }
+  }
   function ring(x, y, r, colour) {
     for (let j = -r - 1; j <= r + 1; j++) for (let i = -r - 1; i <= r + 1; i++) {
       const d = i * i + j * j;
@@ -87,6 +92,8 @@ function runner() {
     if (j.kind === 'attract' && Math.floor(now / 650) % 2 === 0) { text('INSERT', 40, 2, 4, 0); text('HUMAN', 60, 2, 4, 0); text('TAP TO START', 82, 1, 1, 0); }
     if (j.ep.done && j.kind !== 'attract') {
       text(j.ep.verdict === 1 ? 'PASS' : 'FAIL', 5, 2, j.colour === 5 ? 5 : j.ep.verdict === 1 ? 4 : 1, 0);   // at the top, so the answer the game now shows stays in view
+      const k = j.marks[j.marks.length - 1];
+      if (k && j.colour === 1) word('YOU', k.x + 9, k.y - 3, 1);      // a person's own tap says so; the game marks the answer in yellow
       if (!j.end) { j.end = now; say({ t: 'done', id: j.id, pass: j.ep.verdict === 1, ticks: j.ep.t, taps: j.taps }); }
     }
     paint(j.ep.px);
