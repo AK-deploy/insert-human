@@ -29,9 +29,10 @@ if (sources) for (const [h, src] of Object.entries(sources)) writeFileSync(resol
 else if (poolDir) for (const f of readdirSync(poolDir)) cpSync(resolve(poolDir, f), resolve(site, 'pool', f));
 
 // The page needs the results, not every replayed play.
-const slim = { ...out, input: undefined, at: out.at || Math.floor(Date.now() / 1000) };
+const slim = { ...out, input: undefined, rawPlays: undefined, at: out.at || Math.floor(Date.now() / 1000) };
 mkdirSync(resolve(site, 'data'), { recursive: true });
 writeFileSync(resolve(site, 'data/latest.json'), JSON.stringify(slim));
+writeFileSync(resolve(site, 'data/epoch.json'), JSON.stringify(out));       // the whole epoch, for anyone who wants to score it again
 if (chainPath && existsSync(chainPath)) cpSync(chainPath, resolve(site, 'data/chain.json'));
 else if (!existsSync(resolve(site, 'data/chain.json'))) writeFileSync(resolve(site, 'data/chain.json'), JSON.stringify({ netuid: null }));
 console.log('site built:', out.games.length, 'games,', out.machines.length, 'machines, epoch', out.epoch, out.local ? '(local, not from chain)' : '');

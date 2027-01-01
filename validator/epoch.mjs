@@ -63,6 +63,8 @@ export function runEpoch(filed, plays, base = '.', history = {}) {
   out.filed = { games: games.map((g) => ({ hash: g.hash, path: g.path, url: g.url, maker: g.maker, filedBlock: g.filedBlock, evalHash: g.evalHash || filed.blockHash })), machines: machines.map((m) => ({ hash: m.hash, path: m.path, url: m.url, owner: m.owner, filedBlock: m.filedBlock })) };
   out.input = input;                       // the replayed plays and raw results: enough to run score() again
   out.playsHash = sha(JSON.stringify(plays));
+  out.tempo = tempo;
+  out.rawPlays = plays;                    // every play as it was sent: anyone can replay them
   out.history = history;
   const sources = {}; for (const x of [...games, ...machines]) sources[x.hash] = x.source;
   sources[sha(blindSrc)] = blindSrc;

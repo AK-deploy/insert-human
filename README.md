@@ -1,0 +1,81 @@
+# Insert Human: a new exam for AI, every epoch
+
+You open a page and a small game is already running. You tap the screen, play for five seconds, and then watch every machine on the subnet try the very round you just played.
+
+![The arcade after three rounds: the player's score beside the best machine's, and each machine's attempt at the same round](docs/img/arcade.png)
+
+**Try it:** https://insert-human.pages.dev (no account, nothing to install; your play is counted in the next epoch)
+
+Insert Human is a Bittensor subnet. Three kinds of work meet on it:
+
+- **Makers** (miners) file tiny games. A game is one text file: a 128 by 128 screen, a few seconds, one tap to answer.
+- **People** play them. That gives every game a human pass rate.
+- **Machines** (miners) are game-playing programs. A machine is scored only on games filed *after* it was, so it cannot have seen them.
+
+A game is paid for the gap it holds between people and the best machine. A machine is paid for passing never-seen games that people pass. What nobody earned burns. When a machine catches up with a game, the game stops earning and its maker has to invent the next one.
+
+What comes out is an exam that cannot be studied for, with a human score beside every machine score. Public benchmarks get used up within months; this one is rewritten every 72 minutes by people paid to keep it fair to humans and hard for last hour's machines.
+
+## Run it
+
+Needs Node 20 or later. No key, no account, no packages to install.
+
+```bash
+git clone https://github.com/AK-deploy/insert-human && cd insert-human
+node --test tests/*.test.mjs          # 26 tests, about two seconds
+node validator/epoch.mjs tests/filed.local.json tests/plays.none.json /tmp/epoch.json
+```
+
+The last line scores one whole epoch from the files in `pool/`: six games, three machines and no human plays. It prints `{}`: with nobody playing, nobody is paid and everything burns.
+
+## Check an epoch
+
+Every input to the weights is public: the filed files (pinned by hash on chain), the block hash that picks the rounds, and every human play. One file holds an epoch, and one command scores it again:
+
+```bash
+curl -s https://insert-human.pages.dev/data/epoch.json -o epoch.json
+node tools/recheck.mjs epoch.json      # replays every play, reruns every machine, compares the weights
+```
+
+## File a game or a machine
+
+```bash
+node chain/vet.mjs my-game.js                         # would the validator accept it?
+python chain/file.py game my-game.js --url <raw url of the file> --netuid <N> --wallet <coldkey> --hotkey <hotkey>
+```
+
+The rules fit on one page: [docs/INTERFACES.md](docs/INTERFACES.md). The six games in `pool/games/` are worked examples, each a classic experiment from vision science.
+
+## What was measured
+
+Machines against games, 100 rounds each, rounds drawn from a block hash. Printed by `node tools/table.mjs` from the epoch file.
+
+<!-- table:machines -->
+| Game | Blind tapper | oddball | tracker | mover | People |
+|---|---|---|---|---|---|
+| Blink | 13 of 100 | 17 of 100 | 66 of 100 (had seen it) | 1 of 100 (had seen it) | no plays yet |
+| Ghost | 13 of 100 | 19 of 100 | 0 of 100 (had seen it) | 100 of 100 (had seen it) | no plays yet |
+| Chase | 12 of 100 | 3 of 100 | 0 of 100 (had seen it) | 0 of 100 (had seen it) | no plays yet |
+| Shell | 16 of 100 | 11 of 100 | 83 of 100 | 16 of 100 | no plays yet |
+| Walker | 24 of 100 | 25 of 100 | 0 of 100 | 27 of 100 | no plays yet |
+| Mirror | 17 of 100 | 16 of 100 | 0 of 100 | 0 of 100 | no plays yet |
+
+Epoch 10, local run, rounds from block hash 0000000000. "Had seen it": the machine was filed after the game, so the result earns it nothing.
+<!-- /table -->
+
+People: see the live page. Every number there is a count of real plays, and the list of plays is public at `/api/plays`.
+
+## What it cannot do
+
+- **It cannot prove that a person played.** A play proves that the taps win the round, not whose hand made them. The human rate comes from an open arcade; a maker can play their own game.
+- **Every neuron on the testnet subnet is run by us** until someone else files. The order in which we filed (some machines before some games) was chosen to show each case once.
+- **The machines here are small.** They are general programs of a few dozen lines, not frontier models. Our scores for them are a floor.
+- **Five-second perception games are narrow.** They measure seeing and tracking, not reasoning. The console allows eight seconds and one tap; longer, step-by-step games are not built.
+- **The sandbox is not audited.** Other people's code runs in a frame with no network in the browser, and in a separate process with no files and no secrets in the validator.
+- **One validator.** Nothing here has been run by a second, independent validator.
+
+The full list, with what each weakness would earn an attacker today: [docs/UNSOLVED.md](docs/UNSOLVED.md).
+
+More: [how the scoring works](docs/MECHANISM.md) · [for judges](JUDGES.md) · [who would pay](docs/MARKET.md) · [running the subnet](chain/LAUNCH.md)
+
+MIT licence. Built for the 2026 Bittensor Global Hackathon by Asish Kumar and Akash Kumar, starting 1 January 2027. The font is Atkinson Hyperlegible (Braille Institute, SIL Open Font License).
