@@ -28,12 +28,19 @@ One step at a time: `chain/launch.sh <step> [--dry-run]`
 | `subnet` | waits for the slot (one per 720 blocks, shared by everyone), takes it | 1.0017 |
 | `start` | `start-call`; before it nobody can be paid | 0.0002 |
 | `name` | public name, repo, site | 0.0001 |
+| `price` | sets the door price's half-life to 1 block and waits for the floor (see below) | 0.0001 |
 | `fund` | TAO to the `miners` coldkey | 0.1 |
-| `register` | nine hotkeys, one by one, never over 0.05 each | about 0.03 |
+| `register` | nine hotkeys, one by one, never over 0.05 each | about 0.02 |
 | `file` | oddball; blink, ghost, chase; tracker, mover; shell, walker, mirror | 0 |
 
 Why that order: a machine is paid only for games filed after it.
 Why a second coldkey: the chain burns the pay of miners that share the owner's.
+Why `price`: a new subnet asks **1 TAO** from each miner, times 1.26 after every registration, halving
+every 360 blocks (read on testnet, 1 Jan 2027: subnet 834, 6.4 hours old, asked 0.0248). Nine miners at
+once would cost about 27 TAO; thirteen hours later, 0.01. The owner may shorten the half-life, so the
+step sets it to 1 block and the price is at the floor of 0.0005 two minutes later.
+About three hours after, run `chain/launch.sh settle` to put the half-life back to 360 (the chain
+lets an owner change one setting once per two tempos).
 
 ## Every epoch (72 minutes)
 

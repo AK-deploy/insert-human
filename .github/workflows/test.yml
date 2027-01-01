@@ -18,3 +18,10 @@ jobs:
         run: node validator/epoch.mjs tests/filed.local.json tests/plays.none.json /tmp/epoch.json /tmp/pool
       - name: Score it again from the published files and compare
         run: node tools/recheck.mjs /tmp/epoch.json /tmp/pool
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: chain/requirements.txt
+      - name: The chain layer, signing nothing
+        run: pip install -q -r chain/requirements.txt && OFFLINE=1 python tests/chain_test.py

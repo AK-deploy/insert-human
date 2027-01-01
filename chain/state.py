@@ -40,16 +40,18 @@ async def state(chain, path):
         raise SystemExit(f"our coldkey owns subnets {owned}: set NETUID to choose one")
     netuid = wanted if wanted is not None else (owned[0] if owned else None)
     free = await asyncio.gather(*(chain.balances.get(a) for a in (owner, miners) if a))
-    out = {"netuid": netuid, "started": False, "name": "", "registered": [],
+    out = {"netuid": netuid, "started": False, "name": "", "registered": [], "burnTao": None, "burnHalfLife": None,
            "ownerAddress": owner, "minersAddress": miners,
            "ownerTao": free[0].tao, "minersTao": free[1].tao if miners else 0.0}
     if netuid is not None:
-        on_chain, identity, uids = await asyncio.gather(
+        on_chain, identity, uids, burn, half = await asyncio.gather(
             chain.read("subnet_state", netuid=netuid), chain.read("subnet_identity", netuid=netuid),
-            chain.query_map(storage.Uids, [netuid]))
+            chain.query_map(storage.Uids, [netuid]),
+            chain.query(storage.Burn, [netuid]), chain.query(storage.BurnHalfLife, [netuid]))
         ours = {address(path, "miners", h): h for h in MINERS if address(path, "miners", h)}
         out |= {"started": on_chain.value == "started", "name": (identity or {}).get("subnet_name", ""),
-                "registered": sorted(ours[k] for k, _ in uids if k in ours)}
+                "registered": sorted(ours[k] for k, _ in uids if k in ours),
+                "burnTao": int(burn) / 1e9, "burnHalfLife": int(half)}     # what one miner pays to register, now
     return out
 
 
@@ -70,7 +72,9 @@ async def main():
         for name, value in (("S_NETUID", s["netuid"] if s["netuid"] is not None else ""),
                             ("S_STARTED", "yes" if s["started"] else ""), ("S_NAME", s["name"]),
                             ("S_REGISTERED", " ".join(s["registered"])), ("S_MINERS", s["minersAddress"]),
-                            ("S_MINERS_TAO", s["minersTao"]), ("S_OWNER_TAO", s["ownerTao"])):
+                            ("S_MINERS_TAO", s["minersTao"]), ("S_OWNER_TAO", s["ownerTao"]),
+                            ("S_BURN", s["burnTao"] if s["burnTao"] is not None else ""),
+                            ("S_HALF", s["burnHalfLife"] if s["burnHalfLife"] is not None else "")):
             print(f"{name}={shlex.quote(str(value))}")
     else:
         print(f"owner   {s['ownerAddress']}  {s['ownerTao']} TAO")
@@ -78,6 +82,8 @@ async def main():
         print("subnet  " + ("none yet" if s["netuid"] is None else
               f"{s['netuid']}  {'started' if s['started'] else 'not started'}  {s['name'] or '(no name)'}"))
         print(f"on it   {' '.join(s['registered']) or 'none of our miners'}")
+        if s["burnTao"] is not None:
+            print(f"door    {s['burnTao']} TAO to register a miner, halving every {s['burnHalfLife']} blocks")
 
 
 if __name__ == "__main__":
