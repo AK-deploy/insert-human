@@ -41,7 +41,14 @@ node tools/recheck.mjs epoch.json      # replays every play, reruns every machin
 
 A test runs the subnet's whole life on a private chain that runs testnet's own code: it takes a subnet, starts it, registers nine miners, files three machines and six games, scores an epoch, and sends the sealed weights. It fails unless the chain then holds exactly the weights that were sent, pays the miners in proportion to them, and does not pay out the share nobody earned. The plays in this test are stand-ins made by a script.
 
-[The test](tests/localnet.sh) · [its runs](https://github.com/AK-deploy/insert-human/actions/workflows/localnet.yml)
+From one run, the chain's own figures for the owner's UID, which holds the unearned share:
+
+```
+UID 0: the chain lists 231.72 for it, of which 84.12 is the unearned share of miner pay.
+       If that share is burned its stake grows by 212.42; if it were paid, by 296.55. It grew by 212.40.
+```
+
+[The test](tests/localnet.sh) · [its runs](https://github.com/AK-deploy/insert-human/actions/workflows/localnet.yml) · [that run](https://github.com/AK-deploy/insert-human/actions/runs/53110978629)
 
 ## File a game or a machine
 
