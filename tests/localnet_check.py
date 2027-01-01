@@ -44,24 +44,27 @@ async def match(network, netuid):
 
 
 def row_of(rows, uid):
-    """The weights one UID set, as {uid: integer}, whatever shape the SDK returns."""
+    """The weights one UID set, as shares that add to 1, whatever shape and scale the SDK returns."""
     row = rows.get(uid) if isinstance(rows, dict) else None
     if not row:
         return {}
-    return {int(u): int(w) for u, w in (row.items() if isinstance(row, dict) else row)}
+    raw = {int(u): float(w) for u, w in (row.items() if isinstance(row, dict) else row)}
+    total = sum(raw.values())
+    return {u: w / total for u, w in raw.items()} if total else {}
 
 
 async def paid(network, netuid, receipt_path, seconds):
     netuid, want = int(netuid), json.load(open(receipt_path))
     sent = {int(u): int(w) for u, w in want["chainWeights"].items()}
+    share = {u: w / sum(sent.values()) for u, w in sent.items()}
     end, last = time.monotonic() + float(seconds), None
     async with bt.Subtensor(network) as chain:
         while time.monotonic() < end:
             graph, rows = await asyncio.gather(chain.subnets.metagraph(netuid=netuid), chain.weights.weights(netuid=netuid))
             on_chain = row_of(rows, 0)
             pay = {n.uid: n.incentive for n in graph.neurons}
-            line = f"block {graph.block}: weights on chain {on_chain or 'none yet'}; incentive " + \
-                   " ".join(f"{u}:{p:.3f}" for u, p in pay.items() if p)
+            line = f"block {graph.block}: weights on chain " + (" ".join(f"{u}:{w:.3f}" for u, w in on_chain.items()) or "none yet") + \
+                   "; incentive " + " ".join(f"{u}:{p:.3f}" for u, p in pay.items() if p)
             if line.split(": ", 1)[1] != last:
                 print(line, flush=True)
                 last = line.split(": ", 1)[1]
@@ -71,20 +74,20 @@ async def paid(network, netuid, receipt_path, seconds):
         else:
             print("timed out: " + ("the weights never appeared on chain" if not on_chain else "the chain paid nobody"))
             return 1
-        print(f"\n UID  sent  on chain  share of pay  (stake, emission per epoch)")
+        print(f"\n UID  weight sent  on chain  share of miner pay  stake    paid this epoch")
         bad = []
-        total = sum(w for u, w in sent.items())
         for n in graph.neurons:
-            s, c = sent.get(n.uid, 0), on_chain.get(n.uid, 0)
-            print(f" {n.uid:>3}  {s:>5}  {c:>8}  {pay[n.uid]:>11.4f}  ({n.total_stake.alpha:,.2f}, {n.emission.alpha:,.4f})")
-            if s != c:
-                bad.append(f"UID {n.uid}: sent {s}, the chain holds {c}")
-            if abs(pay[n.uid] - s / total) > 0.02:
-                bad.append(f"UID {n.uid}: weight share {s / total:.4f}, share of pay {pay[n.uid]:.4f}")
+            s, c = share.get(n.uid, 0.0), on_chain.get(n.uid, 0.0)
+            print(f" {n.uid:>3}  {s:>11.4f}  {c:>8.4f}  {pay[n.uid]:>18.4f}  {n.total_stake.alpha:>8,.2f}  {n.emission.alpha:>8,.2f}")
+            if abs(s - c) > 0.002:
+                bad.append(f"UID {n.uid}: sent {s:.4f}, the chain holds {c:.4f}")
+            if abs(pay[n.uid] - s) > 0.02:
+                bad.append(f"UID {n.uid}: weight share {s:.4f}, share of pay {pay[n.uid]:.4f}")
         for b in bad:
             print("MISMATCH " + b)
         if not bad:
-            print("\nThe chain holds the weights we sent, and pays in proportion to them.")
+            print("\nThe chain holds the weights we sent, and pays miners in proportion to them.")
+            print("UID 0 is the owner's hotkey: its share of miner pay is what nobody earned. The chain does not pay it out.")
         return 1 if bad else 0
 
 
