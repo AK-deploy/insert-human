@@ -32,9 +32,15 @@ async def match(network, netuid):
         tempo, window = await asyncio.gather(chain.query(S.Tempo, [netuid]), chain.query(S.AdminFreezeWindow, []))
         print(f"tempo {tempo}, owner freeze window {window} blocks")
         if int(tempo) != 360:
-            inner = await chain.compose(bt.calls.AdminUtils.sudo_set_tempo(netuid=netuid, tempo=360))
-            (await chain.submit_call(bt.calls.Sudo.sudo(call=inner), alice)).raise_for_failure()
-            print("tempo now", await chain.query(S.Tempo, [netuid]))
+            # With a tempo as short as the freeze window, every block is frozen, for root too:
+            # open the window, set the tempo, put the window back.
+            for call in (bt.calls.AdminUtils.sudo_set_admin_freeze_window(window=0),
+                         bt.calls.AdminUtils.sudo_set_tempo(netuid=netuid, tempo=360),
+                         bt.calls.AdminUtils.sudo_set_admin_freeze_window(window=int(window))):
+                inner = await chain.compose(call)
+                (await chain.submit_call(bt.calls.Sudo.sudo(call=inner), alice)).raise_for_failure()
+            tempo, window = await asyncio.gather(chain.query(S.Tempo, [netuid]), chain.query(S.AdminFreezeWindow, []))
+            print(f"now tempo {tempo}, owner freeze window {window} blocks")
 
 
 def row_of(rows, uid):
