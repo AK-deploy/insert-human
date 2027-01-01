@@ -57,12 +57,14 @@ async def paid(network, netuid, receipt_path, seconds):
     netuid, want = int(netuid), json.load(open(receipt_path))
     sent = {int(u): int(w) for u, w in want["chainWeights"].items()}
     share = {u: w / sum(sent.values()) for u, w in sent.items()}
-    end, last = time.monotonic() + float(seconds), None
+    end, last, before = time.monotonic() + float(seconds), None, None
     async with bt.Subtensor(network) as chain:
         while time.monotonic() < end:
             graph, rows = await asyncio.gather(chain.subnets.metagraph(netuid=netuid), chain.weights.weights(netuid=netuid))
             on_chain = row_of(rows, 0)
             pay = {n.uid: n.incentive for n in graph.neurons}
+            if before is None:
+                before = {n.uid: n.total_stake.alpha for n in graph.neurons}      # what everyone held before the epoch
             line = f"block {graph.block}: weights on chain " + (" ".join(f"{u}:{w:.3f}" for u, w in on_chain.items()) or "none yet") + \
                    "; incentive " + " ".join(f"{u}:{p:.3f}" for u, p in pay.items() if p)
             if line.split(": ", 1)[1] != last:
@@ -87,7 +89,20 @@ async def paid(network, netuid, receipt_path, seconds):
             print("MISMATCH " + b)
         if not bad:
             print("\nThe chain holds the weights we sent, and pays miners in proportion to them.")
-            print("UID 0 is the owner's hotkey: its share of miner pay is what nobody earned. The chain does not pay it out.")
+        # UID 0 is the owner's hotkey. Its share of miner pay is what nobody earned, and the chain
+        # must not pay it. The chain's own figure for UID 0 counts that share; its stake tells the truth.
+        owner = graph.neurons[0]
+        others = [n for n in graph.neurons if n.uid != 0 and share.get(n.uid, 0) > 0.01]
+        if others and share.get(0, 0) > 0.01 and any(pay[n.uid] > 0 for n in others):
+            pool = sum(n.emission.alpha for n in others) / sum(pay[n.uid] for n in others)     # all miner pay this epoch
+            unearned, grew = pay[0] * pool, owner.total_stake.alpha - before.get(0, 0.0)
+            print(f"UID 0: the chain lists {owner.emission.alpha:,.2f} for it, of which {unearned:,.2f} is the unearned share of miner pay.")
+            print(f"       Its stake grew by {grew:,.2f}. Paid in full it would have grown by at least {owner.emission.alpha:,.2f}.")
+            if grew > owner.emission.alpha - unearned / 2:
+                bad.append("UID 0 seems to have been paid the unearned share")
+                print("MISMATCH " + bad[-1])
+            else:
+                print("       So the unearned share was not paid out.")
         return 1 if bad else 0
 
 
