@@ -1,6 +1,7 @@
-// POST /api/play  { game, seed, token, taps, session }  ->  { ok }
-// Stores one play. Nothing is judged here: the validator replays it.
-import { json, now, ready, secret, sign, sha, cleanPlay } from '../_lib.js';
+// POST /api/play  { game, seed, token, taps, session, seat? }  ->  { ok, counts }
+// Stores one play. Nothing is judged here: the validator replays it. A play with a valid seat moves
+// the weights; any other play is kept and shown, and moves nothing.
+import { json, now, ready, secret, sign, sha, cleanPlay, seatOf } from '../_lib.js';
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return json({ why: 'no database' }, 503);
@@ -15,6 +16,7 @@ export async function onRequestPost({ request, env }) {
   const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM plays WHERE who = ? AND at > ?').bind(who, now() - 3600).first();
   if (recent && recent.n >= 240) return json({ why: 'too many plays from here this hour' }, 429);
   const session = (await sha(play.session)).slice(0, 16);
-  await env.DB.prepare('INSERT OR IGNORE INTO plays (game, seed, taps, session, who, at) VALUES (?, ?, ?, ?, ?, ?)').bind(play.game, play.seed, JSON.stringify(play.taps), session, who, now()).run();
-  return json({ ok: true });
+  const seat = play.seat ? await seatOf(env, play.seat) : null;
+  await env.DB.prepare('INSERT OR IGNORE INTO plays (game, seed, taps, session, who, at, seat) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(play.game, play.seed, JSON.stringify(play.taps), session, who, now(), seat).run();
+  return json({ ok: true, counts: !!seat });
 }

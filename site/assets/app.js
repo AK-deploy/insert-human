@@ -8,6 +8,19 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
 let session = ''; try { session = localStorage.getItem('ih-session') || hex(16); localStorage.setItem('ih-session', session); } catch { session = hex(16); }
 
+// A seat is a link the validator gives to one person it has invited (or a door link, for a known
+// group: each browser that opens it gets a seat of its own). Plays from a seat move the weights;
+// everyone else's are kept and shown. The link is taken out of the address at once, so it is not
+// passed on by accident with a shared page.
+let seat = ''; try { seat = localStorage.getItem('ih-seat') || ''; } catch { /* no storage */ }
+const q = new URLSearchParams(location.search), offered = q.get('k'), door = q.get('door');
+if (offered || (door && !seat)) {                    // a door link gives this browser a seat of its own, once
+  const got = await fetch('/api/seat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(offered ? { k: offered, session } : { door, session }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (got && got.ok) { seat = offered || got.k; try { localStorage.setItem('ih-seat', seat); } catch { /* no storage */ } }
+}
+if (offered || door) { const u = new URL(location.href); u.searchParams.delete('k'); u.searchParams.delete('door'); history.replaceState(null, '', u); }
+if (seat) $('seat').textContent = 'Seat ' + seat.slice(0, 4);
+
 const { latest, chain } = await load();
 // A visitor first meets the game that holds the widest gap between people and machines, by the
 // subnet's own score. Before people have played, a fixed order stands in: the ones a person sees
@@ -57,7 +70,7 @@ async function play() {
   let mine = null;
   try { mine = await main.play(src, seed); } catch { mine = null; }
   if (!mine) { at++; busy = false; idle(); return; }
-  if (round) fetch('/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: g.hash, seed, token: round.token, taps: mine.taps, session }) }).catch(() => {});
+  if (round) fetch('/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: g.hash, seed, token: round.token, taps: mine.taps, session, seat }) }).catch(() => {});
   await wait(600);
   // the same round, played by every machine on file
   $('minis').hidden = false;
