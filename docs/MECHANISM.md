@@ -52,6 +52,14 @@ Two pots, half the emission each:
 
 So with no human plays, nothing is paid. With a great game and hopeless machines, makers are paid and the machine pot burns. When a machine passes never-seen games, it is paid, those games fall, and their makers must invent something new.
 
+## One epoch, worked
+
+Printed by `node tools/worked.mjs epoch.json` from a stored epoch.
+
+<!-- worked -->
+Not filled in yet: it waits for an epoch in which people have played on the subnet. Until then, `node tools/worked.mjs` prints the same table for any epoch file you give it.
+<!-- /worked -->
+
 ## Why these choices
 
 | Choice | Reason |
