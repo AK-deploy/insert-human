@@ -26,7 +26,7 @@ Needs Node 20 or later. No key, no account, no packages to install.
 
 ```bash
 git clone https://github.com/AK-deploy/insert-human && cd insert-human
-node --test tests/*.test.mjs          # 41 tests
+node --test tests/*.test.mjs          # 42 tests
 node validator/epoch.mjs tests/filed.local.json tests/plays.none.json /tmp/epoch.json
 node tools/attacks.mjs                # thirteen ways to cheat, each carried out; about a minute
 ```
