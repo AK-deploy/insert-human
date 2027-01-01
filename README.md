@@ -4,15 +4,15 @@ You open a page and a small game is already running. You tap the screen, play fo
 
 ![The arcade after three rounds. The big numbers are rounds won: the player's in black, the best machine's in red. The three small screens are the machines playing the player's last round. In this picture the player was a test script tapping at random.](docs/img/arcade.png)
 
-**Try it:** https://insert-human.pages.dev (no account, nothing to install; your play is counted in the next epoch)
+**Try it:** https://insert-human.pages.dev (no account, nothing to install)
 
 Insert Human is a Bittensor subnet. Three kinds of work meet on it:
 
 - **Makers** (miners) file tiny games. A game is one text file: a 128 by 128 screen, a few seconds, one tap to answer.
-- **People** play them. That gives every game a human pass rate.
+- **People** play them. That gives every game a human pass rate. Anyone can play; the weights move only on plays from people the validator has invited (a seat), because an open door would be farmed by the makers it pays.
 - **Machines** (miners) are game-playing programs. A machine is scored only on games filed *after* it was, so it cannot have seen them.
 
-A game is paid for the gap it holds between people and the best machine. A machine is paid for passing never-seen games that people pass. What nobody earned burns. When a machine catches up with a game, the game stops earning and its maker has to invent the next one.
+A game is paid for the gap it holds between people and the best machine. A machine is paid for the rounds it wins, on never-seen games that people pass, that no earlier machine wins: a copy adds nothing, so it earns nothing. What nobody earned burns. When a machine catches up with a game, the game stops earning and its maker has to invent the next one.
 
 What comes out is an exam that cannot be studied for, with a human score beside every machine score. Public benchmarks get used up within months; this one is rewritten every 72 minutes by people paid to keep it fair to humans and hard for last hour's machines.
 
@@ -22,11 +22,14 @@ Needs Node 20 or later. No key, no account, no packages to install.
 
 ```bash
 git clone https://github.com/AK-deploy/insert-human && cd insert-human
-node --test tests/*.test.mjs          # 26 tests
+node --test tests/*.test.mjs          # 41 tests
 node validator/epoch.mjs tests/filed.local.json tests/plays.none.json /tmp/epoch.json
+node tools/attacks.mjs                # thirteen ways to cheat, each carried out; about a minute
 ```
 
-The last line scores one whole epoch from the files in `pool/`: six games, three machines and no human plays. It prints `{}`: with nobody playing, nobody is paid and everything burns.
+The second line scores one whole epoch from the files in `pool/`: six games, three machines and no human plays. It prints `{}`: with nobody playing, nobody is paid and everything burns.
+
+The third is a cheat sheet that runs. It files copied machines, a game with nothing to see, a game that luck can win, an old game filed again, and six thousand scripted plays in the open arcade, each with real files through the validator's own code, and prints what each cheat earned. Ten earn nothing. Three still earn, and it says what each needs.
 
 ## Check an epoch
 
@@ -91,7 +94,8 @@ Every round and timing: [docs/MODEL-TEST.md](docs/MODEL-TEST.md).
 
 ## What it cannot do
 
-- **It cannot prove that a person played.** A play proves that the taps win the round, not whose hand made them. The human rate comes from an open arcade; a maker can play their own game.
+- **A seat is the validator's word, not a proof.** A play proves that the taps win the round, not whose hand made them. So only plays from people the validator invited move the weights, and nobody else can check that a seat is one honest person.
+- **Three cheats still earn:** two invited people who are the maker, a re-skin of a standing game, and a maker working with a machine owner. `node tools/attacks.mjs` carries out each and prints what it took.
 - **Every neuron on the testnet subnet is run by us** until someone else files. The order in which we filed (some machines before some games) was chosen to show each case once.
 - **The machines here are small.** They are general programs of a few dozen lines, not frontier models. Our scores for them are a floor.
 - **Five-second perception games are narrow.** They measure seeing and tracking, not reasoning. The console allows eight seconds and one tap; longer, step-by-step games are not built.
@@ -100,6 +104,6 @@ Every round and timing: [docs/MODEL-TEST.md](docs/MODEL-TEST.md).
 
 The full list, with what each weakness would earn an attacker today: [docs/UNSOLVED.md](docs/UNSOLVED.md).
 
-More: [how the scoring works](docs/MECHANISM.md) · [for judges](JUDGES.md) · [who would pay](docs/MARKET.md) · [running the subnet](chain/LAUNCH.md)
+More: [how the scoring works](docs/MECHANISM.md) · [the cheat sheet](tools/attacks.mjs) · [for judges](JUDGES.md) · [who would pay](docs/MARKET.md) · [running the subnet](chain/LAUNCH.md)
 
 MIT licence. Built for the 2026 Bittensor Global Hackathon by Asish Kumar and Akash Kumar, starting 1 January 2027. The font is Atkinson Hyperlegible (Braille Institute, SIL Open Font License).

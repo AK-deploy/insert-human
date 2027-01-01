@@ -36,8 +36,10 @@ ih1 <game|machine> <sha256 of the file, hex> <https url of the file>
 ## plays.json (what people played, from the arcade)
 
 ```
-[{ "game": "<sha256 of the game file>", "seed": "64 hex", "taps": [[tick, x, y]], "session": "text", "at": 0 }]
+[{ "game": "<sha256 of the game file>", "seed": "64 hex", "taps": [[tick, x, y]], "session": "text", "seat": "12 hex, or null", "at": 0 }]
 ```
+
+- `seat` is the public id of the seat the play came from: a person this validator invited. Only those plays move weights (`docs/MECHANISM.md`, "Seats"). A play with no seat is an open play: replayed, published and shown, never paid on.
 
 ## The epoch file (output)
 

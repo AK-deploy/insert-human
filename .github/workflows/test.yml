@@ -18,6 +18,8 @@ jobs:
         run: node validator/epoch.mjs tests/filed.local.json tests/plays.none.json /tmp/epoch.json /tmp/pool
       - name: Score it again from the published files and compare
         run: node tools/recheck.mjs /tmp/epoch.json /tmp/pool
+      - name: Thirteen ways to cheat, each carried out. Fails if one that should earn nothing earns something
+        run: node tools/attacks.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
