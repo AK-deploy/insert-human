@@ -19,7 +19,7 @@ Your play is stored, replayed by the validator, and counted in the next epoch (e
 ```bash
 git clone https://github.com/AK-deploy/insert-human && cd insert-human
 node --test tests/*.test.mjs
-curl -s https://insert-human.pages.dev/data/epoch.json -o epoch.json
+curl -s https://insert-human.pages.dev/api/epoch -o epoch.json
 node tools/recheck.mjs epoch.json
 ```
 
@@ -30,7 +30,7 @@ It fetches every filed game and machine, checks the hashes, reruns the machines,
 | Criterion | Weight | Where |
 |---|---|---|
 | Incentive mechanism design | 30% | [docs/MECHANISM.md](docs/MECHANISM.md): the score in one page, eleven attacks with a test each. What still works against us: [docs/UNSOLVED.md](docs/UNSOLVED.md) |
-| Technical execution | 25% | The live subnet; `validator/` (scoring), `console/` (the deterministic game machine), `chain/` (filing, weights); the scheduled validator in `.github/workflows/validator.yml`; `tools/recheck.mjs` |
+| Technical execution | 25% | The live subnet; `validator/` (scoring), `console/` (the deterministic game machine), `chain/` (filing, weights); the validator that runs every half hour in public ([runs](https://github.com/AK-deploy/insert-human/actions/workflows/validator.yml)); the subnet's whole life on a private chain on every push ([runs](https://github.com/AK-deploy/insert-human/actions/workflows/localnet.yml)); `tools/recheck.mjs` |
 | Market relevance | 15% | [docs/MARKET.md](docs/MARKET.md): who buys fresh tests with human baselines, with sources |
 | Suitability for Bittensor | 10% | Two sides that cannot be one company: people who invent tests, and people who build what beats them. Each epoch's exam did not exist when the machines were filed |
 | Scalability and sustainability | 10% | [docs/MARKET.md](docs/MARKET.md), "What is sold" and "What mainnet waits for" |

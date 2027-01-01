@@ -22,7 +22,7 @@ Needs Node 20 or later. No key, no account, no packages to install.
 
 ```bash
 git clone https://github.com/AK-deploy/insert-human && cd insert-human
-node --test tests/*.test.mjs          # 26 tests, about two seconds
+node --test tests/*.test.mjs          # 26 tests
 node validator/epoch.mjs tests/filed.local.json tests/plays.none.json /tmp/epoch.json
 ```
 
@@ -33,9 +33,15 @@ The last line scores one whole epoch from the files in `pool/`: six games, three
 Every input to the weights is public: the filed files (pinned by hash on chain), the block hash that picks the rounds, and every human play. One file holds an epoch, and one command scores it again:
 
 ```bash
-curl -s https://insert-human.pages.dev/data/epoch.json -o epoch.json
+curl -s https://insert-human.pages.dev/api/epoch -o epoch.json
 node tools/recheck.mjs epoch.json      # replays every play, reruns every machine, compares the weights
 ```
+
+## Proved on a private chain, on every push
+
+A test runs the subnet's whole life on a private chain that runs testnet's own code: it takes a subnet, starts it, registers nine miners, files three machines and six games, scores an epoch, and sends the sealed weights. It fails unless the chain then holds exactly the weights that were sent, pays the miners in proportion to them, and does not pay out the share nobody earned. The plays in this test are stand-ins made by a script.
+
+[The test](tests/localnet.sh) · [its runs](https://github.com/AK-deploy/insert-human/actions/workflows/localnet.yml)
 
 ## File a game or a machine
 

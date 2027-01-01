@@ -10,9 +10,13 @@ const [file, where = 'https://insert-human.pages.dev/pool/'] = process.argv.slic
 if (!file) { console.error('use: node tools/recheck.mjs epoch.json [pool folder or url]'); process.exit(2); }
 const e = JSON.parse(readFileSync(file, 'utf8'));
 async function get(hash) {
-  const src = /^https?:/.test(where) ? await (await fetch(where + hash + '.js')).text() : readFileSync(resolve(where, hash + '.js'), 'utf8');
-  if (sha(src) !== hash) throw new Error('the file for ' + hash.slice(0, 12) + ' does not match its sha256');
-  return src;
+  if (!/^https?:/.test(where)) { const src = readFileSync(resolve(where, hash + '.js'), 'utf8'); if (sha(src) === hash) return src; throw new Error('the file for ' + hash.slice(0, 12) + ' does not match its sha256'); }
+  // the site keeps the files of its own build under /pool/, and every file a validator published under /api/file/
+  for (const url of [where + hash + '.js', new URL('/api/file/' + hash, where).href]) {
+    const r = await fetch(url).catch(() => null); if (!r || !r.ok) continue;
+    const src = await r.text(); if (sha(src) === hash) return src;
+  }
+  throw new Error('no file with sha256 ' + hash.slice(0, 12) + ' at ' + where);
 }
 const filed = { epoch: e.epoch, block: e.block, blockHash: e.blockHash, tempo: e.tempo, netuid: e.netuid, games: [], machines: [] };
 // the blocks on chain may be later than a file's first filing; the published history says which came first
