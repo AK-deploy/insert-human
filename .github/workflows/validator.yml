@@ -117,6 +117,8 @@ jobs:
         run: |
           # The results of the hackathon are due on 23 January 2027. Past this date the chain of runs ends by itself.
           if [ "$(date -u +%Y%m%d)" -gt "$STOP_AFTER" ]; then echo "past $STOP_AFTER: not starting another run"; exit 0; fi
+          # GitHub's timer cannot be trusted for the daily look at the results either, so this chain starts it once a day.
+          if [ "$(date -u +%H)" = "16" ] && [ "$(date -u +%Y%m%d)" -ge 20270120 ]; then gh workflow run results.yml -R "$GITHUB_REPOSITORY" -f dry_run=false || true; fi
           newer=$(gh run list -R "$GITHUB_REPOSITORY" --workflow validator.yml --limit 30 --json databaseId,status --jq "[.[] | select(.databaseId > $GITHUB_RUN_ID and .status != \"completed\")] | length")
           if [ "$newer" = "0" ]; then gh workflow run validator.yml -R "$GITHUB_REPOSITORY"; else echo "a newer run is going: leaving it to that one"; fi
 

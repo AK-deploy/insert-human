@@ -1,0 +1,50 @@
+# Once a day: has HackQuest recorded the winners of the hackathon this entry is in?
+# If it has, this writes .github/stop-now (with the winners as HackQuest lists them) and starts the stop
+# workflow, which switches off what the entry hosts in a way that can be undone and tells the owners.
+#
+# A date passing is not a result: it acts only on a winner record in HackQuest's own data. The organisers
+# may instead announce on X and never fill that record; a second reader covers that (.github/RESULTS-READER.md).
+# By hand, from the Actions page, it is a dry run unless told otherwise: it reports and changes nothing.
+name: results
+on:
+  schedule:
+    - cron: '20 16 * * *'            # 21:50 India time; results are due 23 January 2027, 21:29
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report only; change nothing
+        type: boolean
+        default: true
+permissions:
+  contents: write
+  actions: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  REAL: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: results
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ask HackQuest
+        id: ask
+        run: |
+          node tools/results.mjs | tee /tmp/results.json
+          echo "published=$(node -e "console.log(JSON.parse(require('fs').readFileSync('/tmp/results.json','utf8')).published)")" >> "$GITHUB_OUTPUT"
+          echo "site: $(curl -s -o /dev/null -m 20 -w '%{http_code}' https://insert-human.pages.dev/api/latest)"
+          echo "real: $REAL; already stopped: $([ -f .github/stop-now ] && echo yes || echo no)"
+      - name: The winners are recorded: write the note and start the stop
+        if: steps.ask.outputs.published == 'true' && env.REAL == 'true' && hashFiles('.github/stop-now') == ''
+        run: |
+          # not before the submission deadline, whatever the data says
+          if [ "$(date -u +%Y%m%d)" -lt 20270120 ]; then echo "before the deadline: not acting"; exit 0; fi
+          { date -u '+%Y-%m-%d %H:%M UTC'; echo "https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon (HackQuest's own record of winners, read through its public API)"; cat /tmp/results.json; } > .github/stop-now
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/stop-now && git commit -m "The results are published: HackQuest lists the winners" && git push
+          gh workflow run stop.yml -R "$GITHUB_REPOSITORY" -f dry_run=false
