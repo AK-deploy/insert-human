@@ -28,8 +28,11 @@ OWNER=$(on chain/state.py --json | "$PY" -c 'import json,sys; print(json.load(sy
 "$PY" tests/localnet_check.py fund "$BT_NETWORK" "$OWNER" 5000
 
 step "Launch"
-chain/launch.sh
+chain/launch.sh keys
+chain/launch.sh subnet
 N=$(on chain/state.py --json | "$PY" -c 'import json,sys; print(json.load(sys.stdin)["netuid"])')
+"$PY" tests/localnet_check.py match "$BT_NETWORK" "$N"
+chain/launch.sh
 
 step "What is filed on subnet $N"
 on chain/snapshot.py --netuid "$N" --out "$T/filed.json"

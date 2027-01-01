@@ -1,6 +1,7 @@
 """Two helpers for tests/localnet.sh.
 
   fund <network> <address> <tao>                 the local chain's dev account pays a new key
+  match <network> <netuid>                       root gives the subnet testnet's tempo of 360 blocks
   paid <network> <netuid> <receipt.json> <secs>  wait until the chain has opened the weights and
                                                  paid an epoch, then compare pay with the weights
 """
@@ -19,6 +20,21 @@ async def fund(network, dest, tao):
     async with bt.Subtensor(network) as chain:
         (await chain.execute(bt.Transfer(dest_ss58=dest, amount_tao=float(tao)), alice)).raise_for_failure()
         print(f"{dest} has {(await chain.balances.get(dest)).tao} TAO")
+
+
+async def match(network, netuid):
+    """A local chain may give a new subnet a short tempo, and the owner can change nothing in the
+    last blocks before an epoch. Root sets testnet's tempo of 360, so the rest runs as it will there."""
+    from bittensor.keyfiles import Keypair
+    alice, netuid = Keypair.create_from_uri("//Alice"), int(netuid)
+    S = bt.storage.SubtensorModule
+    async with bt.Subtensor(network) as chain:
+        tempo, window = await asyncio.gather(chain.query(S.Tempo, [netuid]), chain.query(S.AdminFreezeWindow, []))
+        print(f"tempo {tempo}, owner freeze window {window} blocks")
+        if int(tempo) != 360:
+            inner = await chain.compose(bt.calls.AdminUtils.sudo_set_tempo(netuid=netuid, tempo=360))
+            (await chain.submit_call(bt.calls.Sudo.sudo(call=inner), alice)).raise_for_failure()
+            print("tempo now", await chain.query(S.Tempo, [netuid]))
 
 
 def row_of(rows, uid):
@@ -67,4 +83,4 @@ async def paid(network, netuid, receipt_path, seconds):
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run({"fund": fund, "paid": paid}[sys.argv[1]](*sys.argv[2:])))
+    sys.exit(asyncio.run({"fund": fund, "match": match, "paid": paid}[sys.argv[1]](*sys.argv[2:])))
