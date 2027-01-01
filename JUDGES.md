@@ -8,6 +8,8 @@ https://insert-human.pages.dev . Tap the screen. After your round, three machine
 
 Your play is stored, replayed by the validator, and counted in the next epoch (every 72 minutes).
 
+Then be a miner for a minute: https://insert-human.pages.dev/make/ . Change a number in a game's text and the screen beside it is your game at once. "Run the machines" plays every machine against it and says what the validator would say.
+
 ## 2. Look at the chain (one minute)
 
 - The subnet, its neurons and the age of the last weights: https://insert-human.pages.dev/chain/
