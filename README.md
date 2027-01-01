@@ -2,7 +2,7 @@
 
 You open a page and a small game is already running. You tap the screen, play for five seconds, and then watch every machine on the subnet try the very round you just played.
 
-![The arcade after three rounds: the player's score beside the best machine's, and each machine's attempt at the same round](docs/img/arcade.png)
+![The arcade after three rounds. The big numbers are rounds won: the player's in black, the best machine's in red. The three small screens are the machines playing the player's last round. In this picture the player was a test script tapping at random.](docs/img/arcade.png)
 
 **Try it:** https://insert-human.pages.dev (no account, nothing to install; your play is counted in the next epoch)
 
