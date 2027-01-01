@@ -6,6 +6,8 @@ You open a page and a small game is already running. You tap the screen, play fo
 
 **Try it:** https://insert-human.pages.dev (no account, nothing to install)
 
+**Watch:** https://vimeo.com/1259098393 (2 minutes 23 seconds; every picture in it is the product and the live subnet)
+
 **On chain:** Bittensor testnet, subnet 835, since 1 January 2027: six games and three machines filed by nine miners, one validator. Its state: https://insert-human.pages.dev/chain/ , or `btcli query metagraph --netuid 835 -n test`.
 
 Insert Human is a Bittensor subnet. Three kinds of work meet on it:

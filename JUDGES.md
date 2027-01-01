@@ -1,6 +1,6 @@
 # For judges: five minutes
 
-Track 1, Build a Subnet. Started 1 January 2027; all of it is new work.
+Track 1, Build a Subnet. Started 1 January 2027; all of it is new work. The film (2 min 23 s): https://vimeo.com/1259098393
 
 ## 1. Play (one minute)
 
