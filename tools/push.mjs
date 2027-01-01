@@ -10,7 +10,7 @@ const latest = { ...epoch, input: undefined, rawPlays: undefined, at: Math.floor
 const files = {};
 if (poolDir && existsSync(poolDir)) for (const f of readdirSync(poolDir)) files[f.replace(/\.js$/, '')] = readFileSync(resolve(poolDir, f), 'utf8');
 const body = { latest, epoch, files };
-if (chainPath && existsSync(chainPath)) body.chain = JSON.parse(readFileSync(chainPath, 'utf8'));
+if (chainPath && existsSync(chainPath)) body.chain = { ...JSON.parse(readFileSync(chainPath, 'utf8')), at: latest.at };   // when the chain was read, for the page's countdown
 const r = await fetch(base.replace(/\/$/, '') + '/api/push', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify(body) });
 console.log('published:', r.status, await r.text());
 process.exit(r.ok ? 0 : 1);

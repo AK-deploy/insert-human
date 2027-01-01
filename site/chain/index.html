@@ -20,20 +20,25 @@ const { latest, chain } = await load();
 const short = (s) => (s && s.length > 14 ? s.slice(0, 6) + '…' + s.slice(-4) : s || '');
 const live = chain && chain.netuid !== null && chain.netuid !== undefined;
 document.getElementById('h').textContent = live ? 'Subnet ' + chain.netuid + ', Bittensor testnet' : 'Not on chain yet';
-const age = live && chain.weightsAgeBlocks !== undefined ? Math.round((chain.weightsAgeBlocks * 12) / 60) : null;
+const neurons = live ? chain.uids || chain.neurons || [] : [];
+const val = neurons.find((n) => n.role === 'validator');
+const age = val && val.weightsAge !== null && val.weightsAge !== undefined ? Math.round((val.weightsAge * 12) / 60) : null;
 document.getElementById('pair').innerHTML =
   `<div><p class="big">${latest.epoch}</p><span>epoch scored</span></div>` +
   `<div><p class="big">${pct(latest.burn)}%</p><span>of emission burned: nobody earned it</span></div>` +
   (age !== null ? `<div><p class="big">${age} min</p><span>since the validator set weights</span></div>` : '');
-const rows = Object.entries(latest.weights).sort((a, b) => b[1] - a[1]);
 const who = (h) => { const g = latest.games.filter((x) => x.maker === h).map((x) => x.name); const m = latest.machines.filter((x) => x.owner === h).map((x) => x.id); return [...g.map((x) => 'game ' + x), ...m.map((x) => 'machine ' + x)].join(', '); };
-const uid = (h) => { const n = live && chain.neurons ? chain.neurons.find((x) => x.hotkey === h) : null; return n ? n.uid : ''; };
-const inc = (h) => { const n = live && chain.neurons ? chain.neurons.find((x) => x.hotkey === h) : null; return n && n.incentive !== undefined ? (n.incentive * 100).toFixed(1) + '%' : ''; };
+const pc = (x) => (x * 100).toFixed(1) + '%';
+// every neuron on the subnet, in the chain's own order; before there is a subnet, whoever earned in the last scored epoch
+const rows = neurons.length
+  ? neurons.map((n) => [n.hotkey, n.uid, n.role === 'validator' ? 'validator: holds what nobody earned, and it burns' : who(n.hotkey), n.role === 'validator' ? latest.burn : latest.weights[n.hotkey] || 0, n.incentive])
+  : [...Object.entries(latest.weights).sort((a, b) => b[1] - a[1]).map(([h, w]) => [h, '', who(h), w, undefined]), ['owner (burn)', 0, '', latest.burn, undefined]];
 document.getElementById('t').innerHTML = '<tr><th>hotkey</th><th>uid</th><th>filed</th><th class="n">weight this epoch</th><th class="n">incentive on chain</th></tr>' +
-  (rows.length ? rows.map(([h, w]) => `<tr><td class="mono">${short(h)}</td><td>${uid(h)}</td><td>${who(h)}</td><td class="n"><b>${(w * 100).toFixed(1)}%</b></td><td class="n">${inc(h)}</td></tr>`).join('') : '<tr><td colspan="5">No one has earned anything yet.</td></tr>') +
-  `<tr><td>owner (burn)</td><td>0</td><td></td><td class="n">${(latest.burn * 100).toFixed(1)}%</td><td></td></tr>`;
-document.getElementById('check').innerHTML = '<h2>Check it yourself</h2><p>Every input to the score is in one file. Run the score again and compare.</p>' +
-  '<p><a href="/data/latest.json">latest.json</a> · <a href="https://github.com/AK-deploy/insert-human#check-an-epoch">how</a></p>';
+  rows.map(([h, u, f, w, inc]) => `<tr><td class="mono">${short(h)}</td><td>${u}</td><td>${f}</td><td class="n">${w > 0 ? '<b>' + pc(w) + '</b>' : pc(0)}</td><td class="n">${inc === undefined || inc === null ? '' : pc(inc)}</td></tr>`).join('');
+document.getElementById('check').innerHTML = '<h2>Check it yourself</h2>' +
+  (live ? `<p class="mono">btcli query metagraph --netuid ${chain.netuid} -n test</p>` : '') +
+  '<p>Every input to the score is in one file. Run the score again and compare.</p>' +
+  '<p><a href="/api/epoch">the epoch file</a> · <a href="https://github.com/AK-deploy/insert-human#check-an-epoch">how</a></p>';
 </script>
 </body>
 </html>
