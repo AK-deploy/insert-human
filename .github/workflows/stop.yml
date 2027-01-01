@@ -1,0 +1,80 @@
+# Switches off what this entry hosts, in a way that can be undone, once the hackathon's results are published.
+#
+# It starts in one of two ways:
+#   - a push that adds .github/stop-now. A scheduled reader writes that file on the day it can quote the
+#     organisers' line naming the winners (see notes in the file itself). A date passing is not a result.
+#   - by hand, from the Actions page. With "dry run" ticked (the default) it says what it would stop and stops nothing.
+#
+# What it stops: the validator's chain of runs, and the arcade's address (every page then answers with one
+# line and a link to the code). What stays: the repository, the film, the database of plays, the project page.
+# To bring everything back: delete functions/_middleware.js and .github/stop-now, push, then
+#   gh workflow enable validator.yml -R AK-deploy/insert-human && gh workflow run validator.yml -R AK-deploy/insert-human
+name: stop
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Say what would be stopped, and stop nothing
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ['.github/stop-now']
+permissions:
+  contents: write
+  actions: write
+  issues: write
+env:
+  SITE: https://insert-human.pages.dev
+  GH_TOKEN: ${{ github.token }}
+  REAL: ${{ github.event_name == 'push' || inputs.dry_run == false }}
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: stop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: What is running now
+        run: |
+          echo "real stop: $REAL"
+          echo "site: $(curl -s -o /dev/null -m 20 -w '%{http_code}' "$SITE/api/latest")"
+          echo "validator workflow: $(gh workflow view validator.yml -R "$GITHUB_REPOSITORY" --json state --jq .state 2>/dev/null || gh api "repos/$GITHUB_REPOSITORY/actions/workflows/validator.yml" --jq .state)"
+          gh run list -R "$GITHUB_REPOSITORY" --workflow validator.yml --limit 3 --json databaseId,status,createdAt --jq '.[] | "validator run \(.databaseId) \(.status) \(.createdAt)"'
+          if [ -f .github/stop-now ]; then echo "--- .github/stop-now"; cat .github/stop-now; fi
+          if [ -f functions/_middleware.js ]; then echo "the site is already switched off"; fi
+      - name: Stop the validator's chain of runs
+        if: env.REAL == 'true'
+        run: |
+          gh workflow disable validator.yml -R "$GITHUB_REPOSITORY" || true
+          for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow validator.yml --limit 20 --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId'); do gh run cancel "$id" -R "$GITHUB_REPOSITORY" || true; done
+      - name: Switch the arcade's address off (the database and every file stay)
+        if: env.REAL == 'true' && hashFiles('functions/_middleware.js') == ''
+        run: |
+          node tools/stop-site.mjs "The hackathon this was built for has published its results."
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add functions/_middleware.js && git commit -m "Switch the arcade off: the results are published" && git push
+      - name: Check that the address no longer runs
+        if: env.REAL == 'true'
+        run: |
+          for i in $(seq 1 40); do code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$SITE/api/latest"); echo "try $i: $code"; [ "$code" = "503" ] && exit 0; sleep 15; done
+          echo "the address still answers $code after ten minutes"; exit 1
+      - name: Tell the owners
+        if: always() && env.REAL == 'true'
+        run: |
+          {
+            echo "The scheduled stop ran on $(date -u '+%d %B %Y, %H:%M UTC')."
+            echo
+            if [ -f .github/stop-now ]; then echo "Why it ran (the line it read):"; echo; sed 's/^/> /' .github/stop-now; echo; fi
+            echo "- Validator workflow: $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/validator.yml" --jq .state)"
+            echo "- Arcade address: answers $(curl -s -o /dev/null -m 20 -w '%{http_code}' "$SITE/api/latest") (503 means switched off)"
+            echo "- Still there: this repository, the film, the database of plays, the HackQuest project page, the testnet subnet (a subnet cannot be removed; with no validator it stops counting)."
+            echo
+            echo "To bring it back: delete \`functions/_middleware.js\` and \`.github/stop-now\`, push, then"
+            echo "\`gh workflow enable validator.yml -R $GITHUB_REPOSITORY && gh workflow run validator.yml -R $GITHUB_REPOSITORY\`"
+          } > /tmp/body.md
+          gh issue create -R "$GITHUB_REPOSITORY" --title "Stopped: the hackathon's results are published" --body-file /tmp/body.md
