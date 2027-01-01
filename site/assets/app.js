@@ -9,9 +9,12 @@ const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.t
 let session = ''; try { session = localStorage.getItem('ih-session') || hex(16); localStorage.setItem('ih-session', session); } catch { session = hex(16); }
 
 const { latest, chain } = await load();
-const first = ['blink', 'ghost', 'shell', 'chase', 'mirror', 'walker'];
+// A visitor first meets the game that holds the widest gap between people and machines, by the
+// subnet's own score. Before people have played, a fixed order stands in: the ones a person sees
+// fastest come first. Fallen games come last.
 const want = new URLSearchParams(location.search).get('game');
-const rank = (g) => (g.id === want ? -1 : first.indexOf(g.id) < 0 ? 99 : first.indexOf(g.id));
+const easy = ['walker', 'mirror', 'chase', 'shell', 'blink', 'ghost'];
+const rank = (g) => (g.id === want ? -1e9 : g.bits > 0 ? -g.bits : 1 + (easy.indexOf(g.id) < 0 ? 50 : easy.indexOf(g.id)) + (g.state === 'fallen' ? 100 : 0));
 const games = latest.games.filter((g) => g.state !== 'refused' && g.state !== 'retired').sort((a, b) => rank(a) - rank(b));
 const machines = latest.machines.filter((m) => m.state === 'live').sort((a, b) => b.score - a.score).slice(0, 3);
 const rounds = [];

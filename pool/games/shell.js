@@ -36,7 +36,7 @@ export default {
         }
       }
       if (c === s.ball && s.t <= 24) g.circ(24 + s.slot[c] * 20, 68, 3, 4);
-      g.rect(x - 6, y - 7, 13, 13, 1);
+      g.rect(x - 6, y - 7, 13, 13, c === s.ball && (s.pick !== -2 || s.t >= 225) ? 4 : 1);    // over: the cup with the ball turns yellow
     }
     if (s.t > end + 2) g.frame(4);
   },

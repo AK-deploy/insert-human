@@ -36,6 +36,7 @@ export default {
   draw(s, g) {
     g.cls(0);
     for (const d of s.dots) g.circ(d.x, d.y, 3, 1);
+    if (s.pick !== -2 || s.t >= 210) { const w = s.dots[s.wolf]; g.circ(w.x, w.y, 3, 4); g.ring(w.x, w.y, 7, 4); }     // over: this was the hunter
     if (s.t > 30) g.frame(4);
   },
   verdict(s) { return s.pick === -2 ? 0 : s.pick === s.wolf ? 1 : -1; },

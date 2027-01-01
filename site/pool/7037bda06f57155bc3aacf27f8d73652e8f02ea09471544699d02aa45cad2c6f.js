@@ -33,6 +33,7 @@ export default {
       const d = s.dots[i], lit = i === s.target && s.t < 26 && (s.t >> 2) % 2 === 0;
       g.circ(d.x, d.y, 3, lit ? 4 : 1);
     }
+    if (s.pick !== -2 || s.t >= 210) { const d = s.dots[s.target]; g.circ(d.x, d.y, 3, 4); g.ring(d.x, d.y, 7, 4); }   // over: this was the one
     if (s.t >= s.stop) g.frame(4);
   },
   verdict(s) { return s.pick === -2 ? 0 : s.pick === s.target ? 1 : -1; },

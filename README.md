@@ -66,12 +66,12 @@ Machines against games, 100 rounds each, rounds drawn from a block hash. Luck is
 <!-- table:machines -->
 | Game | Luck | oddball | tracker | mover | People |
 |---|---|---|---|---|---|
-| Blink | 46 of 400 | 17 of 100 | 66 of 100 (had seen it) | 1 of 100 (had seen it) | no plays yet |
-| Ghost | 59 of 400 | 12 of 100 | 0 of 100 (had seen it) | 100 of 100 (had seen it) | no plays yet |
-| Chase | 85 of 400 | 3 of 100 | 0 of 100 (had seen it) | 0 of 100 (had seen it) | no plays yet |
-| Shell | 76 of 400 | 11 of 100 | 83 of 100 | 16 of 100 | no plays yet |
-| Walker | 113 of 400 | 25 of 100 | 0 of 100 | 27 of 100 | no plays yet |
-| Mirror | 75 of 400 | 16 of 100 | 0 of 100 | 0 of 100 | no plays yet |
+| Blink | 48 of 400 | 17 of 100 | 66 of 100 (had seen it) | 2 of 100 (had seen it) | no plays yet |
+| Ghost | 62 of 400 | 7 of 100 | 0 of 100 (had seen it) | 100 of 100 (had seen it) | no plays yet |
+| Chase | 62 of 400 | 6 of 100 | 0 of 100 (had seen it) | 0 of 100 (had seen it) | no plays yet |
+| Shell | 78 of 400 | 22 of 100 | 77 of 100 | 18 of 100 | no plays yet |
+| Walker | 105 of 400 | 27 of 100 | 0 of 100 | 19 of 100 | no plays yet |
+| Mirror | 67 of 400 | 29 of 100 | 0 of 100 | 0 of 100 | no plays yet |
 
 Epoch 10, local run, rounds from block hash 0000000000. "Had seen it": the machine was filed after the game, so the result earns it nothing.
 <!-- /table -->

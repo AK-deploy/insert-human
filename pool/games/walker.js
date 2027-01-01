@@ -29,6 +29,10 @@ export default {
       }
     }
     g.rect(63, 0, 1, 128, 3); g.rect(0, 63, 128, 1, 3);
+    if (s.pick !== -2 || s.t >= 210) {                                    // over: the person was in this quarter
+      const x = (s.who % 2) * 64 + 4, y = ((s.who / 2) | 0) * 64 + 4;
+      g.rect(x, y, 56, 1, 4); g.rect(x, y + 55, 56, 1, 4); g.rect(x, y, 1, 56, 4); g.rect(x + 55, y, 1, 56, 4);
+    }
     if (s.t > 25) g.frame(4);
   },
   verdict(s) { return s.pick === -2 ? 0 : s.pick === s.who ? 1 : -1; },

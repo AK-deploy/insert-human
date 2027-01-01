@@ -84,9 +84,9 @@ function runner() {
     over.fill(255);
     for (const k of j.marks) if (j.ep.t - k.t < 40 || j.ep.done) { ring(k.x, k.y, 5, j.colour); ring(k.x, k.y, 1, j.colour); }
     if (cursor && j.kind === 'play' && !j.ep.done) { ring(cursor.x, cursor.y, 3, 4); }
-    if (j.kind === 'attract' && Math.floor(now / 650) % 2 === 0) { text('INSERT', 44, 2, 4, 0); text('HUMAN', 66, 2, 4, 0); }
+    if (j.kind === 'attract' && Math.floor(now / 650) % 2 === 0) { text('INSERT', 40, 2, 4, 0); text('HUMAN', 60, 2, 4, 0); text('TAP TO START', 82, 1, 1, 0); }
     if (j.ep.done && j.kind !== 'attract') {
-      text(j.ep.verdict === 1 ? 'PASS' : 'FAIL', 54, 3, j.colour === 5 ? 5 : j.ep.verdict === 1 ? 4 : 1, 0);
+      text(j.ep.verdict === 1 ? 'PASS' : 'FAIL', 5, 2, j.colour === 5 ? 5 : j.ep.verdict === 1 ? 4 : 1, 0);   // at the top, so the answer the game now shows stays in view
       if (!j.end) { j.end = now; say({ t: 'done', id: j.id, pass: j.ep.verdict === 1, ticks: j.ep.t, taps: j.taps }); }
     }
     paint(j.ep.px);

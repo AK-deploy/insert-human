@@ -31,6 +31,10 @@ export default {
       const ox = 7 + (k % 3) * 40, oy = 24 + ((k / 3) | 0) * 44;
       for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (s.tiles[k][y][x]) g.rect(ox + x * 3, oy + y * 3, 3, 3, 1);
     }
+    if (s.pick !== -2 || s.t >= 180) {                                    // over: this tile was the mirror image
+      const x = 7 + (s.who % 3) * 40 - 2, y = 24 + ((s.who / 3) | 0) * 44 - 2;
+      g.rect(x, y, 40, 1, 4); g.rect(x, y + 39, 40, 1, 4); g.rect(x, y, 1, 40, 4); g.rect(x + 39, y, 1, 40, 4);
+    }
     if (s.t > 8) g.frame(4);
   },
   verdict(s) { return s.pick === -2 ? 0 : s.pick === s.who ? 1 : -1; },

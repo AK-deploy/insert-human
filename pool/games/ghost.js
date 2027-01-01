@@ -26,6 +26,7 @@ export default {
   draw(s, g) {
     g.cls(0);
     for (const d of s.dots) g.pset(d.x, d.y, 1);
+    if (s.pick !== 0 || s.t >= 180) g.ring(s.cx, s.cy, s.r, 4);          // over: the patch was here
     if (s.t > 20) g.frame(4);
   },
   verdict(s) { return s.pick; },
