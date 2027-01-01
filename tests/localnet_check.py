@@ -75,7 +75,7 @@ async def paid(network, netuid, receipt_path, seconds):
             await asyncio.sleep(5)
         else:
             print("timed out: " + ("the weights never appeared on chain" if not on_chain else "the chain paid nobody"))
-            return 1
+            return 2
         print(f"\n UID  weight sent  on chain  share of miner pay  stake    paid this epoch")
         bad = []
         for n in graph.neurons:
@@ -96,12 +96,15 @@ async def paid(network, netuid, receipt_path, seconds):
         if others and share.get(0, 0) > 0.01 and any(pay[n.uid] > 0 for n in others):
             pool = sum(n.emission.alpha for n in others) / sum(pay[n.uid] for n in others)     # all miner pay this epoch
             unearned, grew = pay[0] * pool, owner.total_stake.alpha - before.get(0, 0.0)
+            # A new subnet splits an epoch 18 to the owner, 41 to validators, 41 to miners. UID 0 is the
+            # owner and the only validator, so it is due the validators' 41 and the owner's 18.
+            burned = pool * (1 + 18 / 41)
             print(f"UID 0: the chain lists {owner.emission.alpha:,.2f} for it, of which {unearned:,.2f} is the unearned share of miner pay.")
-            print(f"       Its stake grew by {grew:,.2f}. Paid in full it would have grown by at least {owner.emission.alpha:,.2f}.")
-            if grew > owner.emission.alpha - unearned / 2:
+            print(f"       If that share is burned its stake grows by {burned:,.2f}; if it were paid, by {burned + unearned:,.2f}. It grew by {grew:,.2f}.")
+            if grew > 0 and abs(grew - burned) > abs(grew - burned - unearned):
                 bad.append("UID 0 seems to have been paid the unearned share")
                 print("MISMATCH " + bad[-1])
-            else:
+            elif grew > 0:
                 print("       So the unearned share was not paid out.")
         return 1 if bad else 0
 

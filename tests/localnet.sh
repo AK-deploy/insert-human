@@ -55,7 +55,9 @@ send() {
 send
 
 step "Wait for the chain to open the sealed weights and pay an epoch"
-if ! "$PY" tests/localnet_check.py paid "$BT_NETWORK" "$N" "$T/receipt.json" 420; then
+code=0; "$PY" tests/localnet_check.py paid "$BT_NETWORK" "$N" "$T/receipt.json" 420 || code=$?
+if [[ $code == 1 ]]; then echo "the chain does not agree with what we sent"; exit 1; fi
+if [[ $code == 2 ]]; then
   step "The sealed weights did not open on this chain. Same weights again, unsealed"
   "$IH_VENV/btcli" --network "$BT_NETWORK" --wallet-path "$BT_WALLET_PATH" hparams set --netuid "$N" --name commit_reveal_weights_enabled --value false -w owner --yes
   send
