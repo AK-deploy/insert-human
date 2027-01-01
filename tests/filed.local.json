@@ -1,0 +1,14 @@
+{ "epoch": 10, "block": 3600, "blockHash": "00000000000000000000000000000000000000000000000000000000000000aa", "tempo": 360,
+  "machines": [
+    { "path": "../pool/machines/oddball.js", "owner": "P1", "filedBlock": 100 },
+    { "path": "../pool/machines/tracker.js", "owner": "P2", "filedBlock": 300 },
+    { "path": "../pool/machines/mover.js",   "owner": "P3", "filedBlock": 310 }
+  ],
+  "games": [
+    { "path": "../pool/games/blink.js",  "maker": "M1", "filedBlock": 200 },
+    { "path": "../pool/games/ghost.js",  "maker": "M1", "filedBlock": 210 },
+    { "path": "../pool/games/chase.js",  "maker": "M2", "filedBlock": 220 },
+    { "path": "../pool/games/shell.js",  "maker": "M2", "filedBlock": 400 },
+    { "path": "../pool/games/walker.js", "maker": "M3", "filedBlock": 410 },
+    { "path": "../pool/games/mirror.js", "maker": "M3", "filedBlock": 420 }
+  ] }
