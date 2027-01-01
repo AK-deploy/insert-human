@@ -1,0 +1,10 @@
+# Cloudflare Pages: the site is the folder `site`, the three endpoints are in `functions`,
+# and human plays are kept in one small D1 database.
+name = "insert-human"
+pages_build_output_dir = "site"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "insert-human"
+database_id = "d86ecadd-e206-4f3d-8337-2ba8082d5b5b"
