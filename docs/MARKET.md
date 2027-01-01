@@ -56,7 +56,7 @@ All [opened].
 ## 3. Who pays for tests and fresh tasks
 
 - **Arena (was LMArena):** people vote on AI answers; labs and firms buy the analysis. $150M at $1.7bn in Jan 2026, then $200M at $3.1bn on 8 Oct 2026; says $100M annualised revenue in June ([TechCrunch](https://techcrunch.com/2026/10/08/popular-ai-leaderboard-arena-nearly-doubles-valuation-to-3.1b-valuation-in-10-months) [opened]). Free play by the crowd, paid analysis for labs: the model nearest to ours.
-- **Price of a task:** "a ballpark of $200-$2,000 per task"; contracts "often seven figures per quarter" ([Epoch AI](https://epoch.ai/gradient-updates/state-of-rl-envs), 12 Jan 2026 [opened]). These are training tasks, usually far bigger than a five-second game.
+- **Price of a task:** "a ballpark of $200-$2,000 per task"; contract sizes "often six to seven figures per quarter" ([Epoch AI](https://epoch.ai/gradient-updates/state-of-rl-envs), 12 Jan 2026 [opened]). These are training tasks, usually far bigger than a five-second game.
 - **Scale of spend:** Anthropic "had discussed spending over $1 billion" on such environments over a year (The Information, as reported by Epoch [opened]). Discussed, not confirmed as spent.
 - **What they want:** reward hacking is "a top concern"; "maintaining quality while scaling is the number one bottleneck" (same source).
 - **Kaggle Benchmark Fund:** $5M over 2026 and 2027, rolling, open to companies. Priorities include games with hidden rules. No amount per project published ([Sulat](https://news.sulat.com/2026/12/20/kaggle-benchmark-fund/), 20 Dec 2026 [opened]; Kaggle's own page shows only its title to us).

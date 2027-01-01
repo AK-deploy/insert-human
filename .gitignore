@@ -10,3 +10,5 @@ _private/
 .wrangler/
 /tmp/
 *.log
+deck/index.html
+site/deck.pdf
