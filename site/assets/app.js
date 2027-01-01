@@ -71,6 +71,7 @@ async function play() {
 }
 
 function draw() {
+  document.querySelector('.play').classList.remove('fresh');
   const me = rounds.filter((r) => r.me).length;
   const best = Math.max(0, ...machines.map((_, i) => rounds.filter((r) => r.them[i]).length));
   // after your first round the two big numbers are yours: rounds you won, rounds the best machine won
