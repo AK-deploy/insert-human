@@ -1,0 +1,90 @@
+// The arcade. A game is already running when you arrive. Tap the screen and you are the measurement.
+import { makeScreen } from './screen.js';
+import { load, source, duel, number, pct, chrome, K, R } from './common.js';
+
+chrome('/');
+const $ = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
+let session = ''; try { session = localStorage.getItem('ih-session') || hex(16); localStorage.setItem('ih-session', session); } catch { session = hex(16); }
+
+const { latest, chain } = await load();
+const first = ['blink', 'ghost', 'shell', 'chase', 'mirror', 'walker'];
+const want = new URLSearchParams(location.search).get('game');
+const rank = (g) => (g.id === want ? -1 : first.indexOf(g.id) < 0 ? 99 : first.indexOf(g.id));
+const games = latest.games.filter((g) => g.state !== 'refused' && g.state !== 'retired').sort((a, b) => rank(a) - rank(b));
+const machines = latest.machines.filter((m) => m.state === 'live').sort((a, b) => b.score - a.score).slice(0, 3);
+const rounds = [];
+let at = 0, busy = false;
+
+duel($('duel'), latest.line.people, latest.line.machine);
+if (latest.line.people === null) $('tally').textContent = 'No one has played yet.';
+if (chain && chain.netuid !== null && chain.netuid !== undefined) $('net').textContent = 'Bittensor testnet, subnet ' + chain.netuid;
+clock(); setInterval(clock, 1000);
+function clock() {
+  if (!chain || !chain.at || chain.blocksToNextEpoch === undefined) return;
+  let s = Math.round(chain.at + chain.blocksToNextEpoch * 12 - Date.now() / 1000);
+  const tempo = (chain.tempo || 360) * 12; while (s < 0) s += tempo;
+  $('clock').textContent = 'Next exam in ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+const main = await makeScreen($('screen'), { label: 'Game screen. Tap to play.' });
+const minis = [];
+for (const m of machines) {
+  const box = document.createElement('div'); box.className = 'mini';
+  const scr = document.createElement('div'); scr.className = 'screen';
+  const name = document.createElement('span'); name.textContent = m.id;
+  box.append(scr, name); $('minis').append(box);
+  minis.push({ m, screen: null, el: scr });
+}
+
+async function idle() {
+  const g = games[at % games.length];
+  $('say').textContent = g.say;
+  main.attract(await source(g.hash), 'idle' + at);
+}
+main.onwake = () => { if (!busy) play(); };
+
+async function play() {
+  busy = true;
+  const g = games[at % games.length], src = await source(g.hash);
+  const round = await fetch('/api/round?game=' + g.hash).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const seed = (round && round.seed) || hex(32);
+  $('say').textContent = g.say;
+  let mine = null;
+  try { mine = await main.play(src, seed); } catch { mine = null; }
+  if (!mine) { at++; busy = false; idle(); return; }
+  if (round) fetch('/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: g.hash, seed, token: round.token, taps: mine.taps, session }) }).catch(() => {});
+  await wait(600);
+  // the same round, played by every machine on file
+  $('minis').hidden = false; $('say').textContent = 'Now the machines.';
+  const theirs = await Promise.all(minis.map(async (x) => {
+    try {
+      if (!x.screen) x.screen = await makeScreen(x.el, { label: x.m.id + ' playing your round' });
+      return await x.screen.machine(src, await source(x.m.hash), seed, 5);
+    } catch { return { pass: false }; }
+  }));
+  rounds.unshift({ g, me: mine.pass, them: theirs.map((t) => t.pass) });
+  draw();
+  await wait(1200);
+  at++; busy = false; idle();
+}
+
+function draw() {
+  const me = rounds.filter((r) => r.me).length;
+  const best = Math.max(0, ...machines.map((_, i) => rounds.filter((r) => r.them[i]).length));
+  // after your first round the two big numbers are yours: rounds you won, rounds the best machine won
+  $('duel').innerHTML = '<div><canvas></canvas><span>you</span></div><div class="m"><canvas></canvas><span>best machine</span></div>';
+  const [a, b] = $('duel').querySelectorAll('canvas');
+  number(a, String(me).padStart(2, ' '), K); number(b, String(best).padStart(2, ' '), R);
+  $('duel').setAttribute('aria-label', 'You passed ' + me + ' of ' + rounds.length + '. The best machine passed ' + best + ' of ' + rounds.length + '.');
+  const n = rounds.length + (rounds.length === 1 ? ' round' : ' rounds');
+  $('tally').textContent = latest.line.people === null ? 'of ' + n
+    : 'of ' + n + '. Everyone so far: people ' + pct(latest.line.people) + '%, best machine ' + pct(latest.line.machine) + '%';
+  const sq = (on, cls, title) => '<i class="sq' + cls + (on ? ' on' : '') + '" title="' + title + '"></i>';
+  $('rounds').innerHTML = '<li class="head"><span></span><span>you</span><span class="m">machines</span></li>' + rounds.slice(0, 8).map((r) =>
+    '<li><span>' + r.g.name + '</span><span>' + sq(r.me, '', 'you ' + (r.me ? 'passed' : 'failed')) + '</span><span>' +
+    r.them.map((t, i) => sq(t, ' m', machines[i].id + (t ? ' passed' : ' failed'))).join('') + '</span></li>').join('');
+}
+
+idle();

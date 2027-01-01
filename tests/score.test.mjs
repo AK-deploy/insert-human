@@ -89,3 +89,12 @@ test('bounds lean the safe way: few plays give a low human rate, few rounds a hi
   assert.ok(wilson(6, 6, PARAMS.z, false) < 0.7); assert.ok(wilson(90, 100, PARAMS.z, false) > 0.83);
   assert.ok(wilson(10, 100, PARAMS.z, true) > 0.15); assert.ok(bits(0.9, 0.1) > 2.5); assert.ok(bits(0.5, 0.5) < 1e-9);
 });
+
+test('filing somebody else\'s game file earns nothing and takes nothing from its maker', () => {
+  const people = plays('a', 36, 4);
+  const alone = score(world({ games: [G('a', 'K1', 200)], machines: [M('x', 'P1', 100)], res: {}, people }));
+  const thief = { ...G('a', 'K2', 300), copyOf: 'K1' };              // the same file, filed later by K2
+  const both = score(world({ games: [G('a', 'K1', 200), thief], machines: [M('x', 'P1', 100)], res: {}, people }));
+  assert.equal(both.weights.K1, alone.weights.K1); assert.ok(!both.weights.K2);
+  assert.equal(both.games.find((g) => g.maker === 'K2').state, 'copy');
+});

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machines · Insert Human</title>
+<meta name="theme-color" content="#ffd23f"><link rel="icon" href="/assets/icon.svg"><link rel="stylesheet" href="/assets/ih.css">
+</head>
+<body>
+<header class="top"></header>
+<main class="page">
+  <h1>The machines</h1>
+  <div style="overflow-x:auto"><table id="t"></table></div>
+  <p class="prose" style="margin-top:18px">A filled square is a game the machine had never seen. Only those count.</p>
+</main>
+<script type="module">
+import { load, pct, chrome } from '/assets/common.js';
+chrome('/machines/');
+const { latest } = await load();
+const games = latest.games.filter((g) => g.state !== 'refused');
+const short = (s) => (s && s.length > 14 ? s.slice(0, 6) + '…' + s.slice(-4) : s || '');
+let html = '<tr><th>machine</th><th>owner</th><th class="n">filed at block</th><th class="n">score</th>' + games.map((g) => `<th class="n">${g.name}</th>`).join('') + '</tr>';
+for (const m of [...latest.machines].sort((a, b) => b.score - a.score)) {
+  html += `<tr><td><b>${m.id}</b>${m.state === 'copy' ? ' (copy)' : ''}</td><td class="mono">${short(m.owner)}</td><td class="n">${m.filedBlock}</td><td class="n"><b>${pct(m.score)}</b></td>` +
+    games.map((g) => { const r = (g.machines || []).find((x) => x.hash === m.hash); if (!r) return '<td class="n">--</td>'; return `<td class="n">${pct(r.k / r.n)} <i class="sq m${r.cold ? ' on' : ''}" title="${r.cold ? 'never seen: counts' : 'seen before: does not count'}" style="display:inline-block;width:11px;height:11px;border:2px solid var(--r);${r.cold ? 'background:var(--r)' : ''}"></i></td>`; }).join('') + '</tr>';
+}
+html += '<tr><td>blind tapper</td><td></td><td class="n"></td><td class="n"></td>' + games.map((g) => `<td class="n">${pct(g.chance)}</td>`).join('') + '</tr>';
+document.getElementById('t').innerHTML = html;
+</script>
+</body>
+</html>

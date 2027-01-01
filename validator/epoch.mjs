@@ -4,7 +4,7 @@
 // plays.json: [{ game (hash), seed, taps, session, at }]
 // Everything that decides a weight is in the output file, so anyone can run this again and compare.
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { room } from './room.mjs';
 import { score, PARAMS } from './score.mjs';
@@ -12,12 +12,23 @@ import { score, PARAMS } from './score.mjs';
 export const sha = (s) => createHash('sha256').update(s).digest('hex');
 export const roundSeed = (evalHash, gameHash, k) => sha(`${evalHash}|${gameHash}|${k}`);
 
-export function runEpoch(filed, plays, base = '.') {
+// history: { [sha256]: { block, by } } = the first block each exact file was filed, and by which hotkey.
+// The chain keeps only a hotkey's latest filing, so the validator carries this from epoch to epoch
+// (it is published with every epoch file). It closes two tricks: filing somebody else's file, and
+// filing an old game again so that machines which had seen it look as if they had not.
+export function runEpoch(filed, plays, base = '.', history = {}) {
   const read = (x) => (x.source !== undefined ? x.source : readFileSync(resolve(base, x.path), 'utf8'));
   const blindSrc = readFileSync(new URL('../pool/machines/blind.js', import.meta.url), 'utf8');
   const tempo = filed.tempo || 360;
-  const games = filed.games.map((g) => { const source = read(g); return { ...g, source, hash: sha(source) }; });
-  const machines = filed.machines.map((m) => { const source = read(m); return { ...m, source, hash: sha(source) }; });
+  const firstFiling = (x, who) => {
+    const source = read(x), hash = sha(source), seen = history[hash];
+    if (!seen || x.filedBlock < seen.block) history[hash] = { block: x.filedBlock, by: who };
+    const h = history[hash];
+    return { ...x, source, hash, filedBlock: h.block, copyOf: h.by !== who ? h.by : undefined };
+  };
+  const order = (a, b) => a.filedBlock - b.filedBlock;
+  const games = [...filed.games].sort(order).map((g) => firstFiling(g, g.maker));
+  const machines = [...filed.machines].sort(order).map((m) => firstFiling(m, m.owner));
   const input = { epoch: filed.epoch, games: [], machines: [], blind: {}, results: {}, plays: [] };
   const log = [];
 
@@ -25,7 +36,7 @@ export function runEpoch(filed, plays, base = '.') {
     const seeds = Array.from({ length: PARAMS.K }, (_, k) => roundSeed(g.evalHash || filed.blockHash, g.hash, k));
     const mine = plays.filter((p) => p.game === g.hash);
     const first = room({ game: g.source, machine: blindSrc, seeds, plays: mine.map((p) => ({ seed: p.seed, taps: p.taps })) });
-    const row = { hash: g.hash, maker: g.maker, filedBlock: g.filedBlock, filedEpoch: g.filedEpoch ?? Math.floor(g.filedBlock / tempo), path: g.path, ok: first.ok, why: first.ok ? undefined : [first.why] };
+    const row = { hash: g.hash, maker: g.maker, filedBlock: g.filedBlock, filedEpoch: Math.floor(g.filedBlock / tempo), path: g.path, ok: first.ok, why: first.ok ? undefined : [first.why], copyOf: g.copyOf };
     if (first.ok) {
       Object.assign(row, first.meta);
       input.blind[g.hash] = { k: first.k, n: first.n };
@@ -36,7 +47,7 @@ export function runEpoch(filed, plays, base = '.') {
     log.push(`game ${row.id || g.path}: ${first.ok ? 'ok, blind ' + first.k + '/' + first.n + ', ' + mine.length + ' plays' : 'refused: ' + first.why}`);
   }
   for (const m of machines) {
-    const row = { hash: m.hash, id: (m.path || '').split('/').pop().replace(/\.js$/, '') || m.hash.slice(0, 8), owner: m.owner, filedBlock: m.filedBlock, path: m.path, ok: true };
+    const row = { hash: m.hash, id: (m.path || m.url || '').split('/').pop().replace(/\.js$/, '') || m.hash.slice(0, 8), owner: m.owner, filedBlock: m.filedBlock, path: m.path, ok: true, copyOf: m.copyOf };
     for (const g of games) {
       if (!input.results[g.hash]) continue;
       const seeds = Array.from({ length: PARAMS.K }, (_, k) => roundSeed(g.evalHash || filed.blockHash, g.hash, k));
@@ -52,15 +63,21 @@ export function runEpoch(filed, plays, base = '.') {
   out.filed = { games: games.map((g) => ({ hash: g.hash, path: g.path, url: g.url, maker: g.maker, filedBlock: g.filedBlock, evalHash: g.evalHash || filed.blockHash })), machines: machines.map((m) => ({ hash: m.hash, path: m.path, url: m.url, owner: m.owner, filedBlock: m.filedBlock })) };
   out.input = input;                       // the replayed plays and raw results: enough to run score() again
   out.playsHash = sha(JSON.stringify(plays));
-  return { out, log };
+  out.history = history;
+  const sources = {}; for (const x of [...games, ...machines]) sources[x.hash] = x.source;
+  sources[sha(blindSrc)] = blindSrc;
+  return { out, log, sources };
 }
 
 if (process.argv[1] && process.argv[1].endsWith('epoch.mjs')) {
-  const [filedPath, playsPath, outPath] = process.argv.slice(2);
+  const [filedPath, playsPath, outPath, poolDir, historyPath] = process.argv.slice(2);
   const filed = JSON.parse(readFileSync(filedPath, 'utf8')), plays = JSON.parse(readFileSync(playsPath, 'utf8'));
-  const { out, log } = runEpoch(filed, plays, dirname(resolve(filedPath)));
+  const history = historyPath && existsSync(historyPath) ? JSON.parse(readFileSync(historyPath, 'utf8')) : {};
+  const { out, log, sources } = runEpoch(filed, plays, dirname(resolve(filedPath)), history);
+  if (historyPath) writeFileSync(historyPath, JSON.stringify(out.history, null, 1));
   for (const l of log) console.error(l);
   writeFileSync(outPath, JSON.stringify(out));
+  if (poolDir) { mkdirSync(poolDir, { recursive: true }); for (const [h, src] of Object.entries(sources)) writeFileSync(resolve(poolDir, h + '.js'), src); }
   console.error(`epoch ${out.epoch}: people ${out.line.people}, machine ${out.line.machine}, burn ${out.burn.toFixed(3)}`);
   console.log(JSON.stringify(out.weights));
 }

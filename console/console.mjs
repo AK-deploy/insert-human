@@ -17,15 +17,17 @@ export const MAX_SOURCE = 12000; // a game or a machine is at most this many cha
 // ---------------------------------------------------------------- random numbers
 // A ChaCha12 stream keyed by a 256-bit seed (64 hex characters). Integer maths only,
 // so every engine gives the same stream, and a frame does not give the seed away.
-// A plain number is also accepted, for tests: it is stretched into a key, which is
-// handy and not secret.
+// A plain number or any other text is also accepted, for tests and for the idle demo:
+// it is stretched into a key, which is handy and not secret.
 function keyFrom(seed) {
   const k = new Uint32Array(8);
   if (typeof seed === 'string' && /^[0-9a-f]{64}$/.test(seed)) {
     for (let i = 0; i < 8; i++) k[i] = parseInt(seed.slice(i * 8, i * 8 + 8), 16) >>> 0;
     return k;
   }
-  let a = (Number(seed) >>> 0) ^ 0x9e3779b9;
+  let a = 0x9e3779b9;
+  if (typeof seed === 'string') for (let i = 0; i < seed.length; i++) a = Math.imul(a ^ seed.charCodeAt(i), 16777619) >>> 0;
+  else a = (a ^ (Number(seed) >>> 0)) >>> 0;
   for (let i = 0; i < 8; i++) {                 // splitmix-style stretch
     a = (a + 0x6d2b79f5) >>> 0;
     let t = Math.imul(a ^ (a >>> 15), a | 1);

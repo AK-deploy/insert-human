@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insert Human: games only humans can win. For now.</title>
+<meta name="description" content="A Bittensor subnet that sets AI a new exam every epoch. Miners invent tiny games. People play them. Machines that were filed before the games existed try them cold.">
+<meta property="og:title" content="Insert Human">
+<meta property="og:description" content="Games only humans can win. For now.">
+<meta property="og:image" content="/assets/og.png">
+<meta name="theme-color" content="#ffd23f">
+<link rel="icon" href="/assets/icon.svg">
+<link rel="preload" href="/assets/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/ih.css">
+</head>
+<body>
+<header class="top"></header>
+<main class="play">
+  <section class="stage" aria-label="Play">
+    <p class="say" id="say" aria-live="polite"></p>
+    <div class="screen" id="screen"></div>
+  </section>
+  <section class="side">
+    <h1>Games only humans can win. <em>For now.</em></h1>
+    <div class="duel" id="duel"></div>
+    <p class="tally" id="tally"></p>
+    <div class="minis" id="minis" hidden></div>
+    <ol class="rounds" id="rounds" aria-label="Your rounds"></ol>
+    <p class="clock" id="clock"></p>
+  </section>
+</main>
+<footer class="foot"><a href="https://github.com/AK-deploy/insert-human/blob/main/JUDGES.md">For judges</a><a href="https://github.com/AK-deploy/insert-human">Code</a><span id="net"></span></footer>
+<script type="module" src="/assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games · Insert Human</title>
+<meta name="theme-color" content="#ffd23f"><link rel="icon" href="/assets/icon.svg"><link rel="stylesheet" href="/assets/ih.css">
+</head>
+<body>
+<header class="top"></header>
+<main class="page">
+  <h1>The exam</h1>
+  <div class="shelf" id="shelf"></div>
+</main>
+<script type="module">
+import { makeScreen } from '/assets/screen.js';
+import { load, source, pct, chrome } from '/assets/common.js';
+chrome('/games/');
+const { latest } = await load();
+const shelf = document.getElementById('shelf');
+const word = { standing: 'standing', fallen: 'fallen', 'waiting for people': 'needs players', 'too hard for people': 'too hard', refused: 'refused', retired: 'retired' };
+for (const g of latest.games) {
+  if (g.state === 'refused') continue;
+  const a = document.createElement('a'); a.className = 'cart'; a.href = '/?game=' + g.id;
+  const best = g.best ? g.best.k / g.best.n : null, ppl = g.people && g.people.n ? g.people.k / g.people.n : null;
+  a.innerHTML = `<div class="screen"></div><h2>${g.name}<small>${g.born || ''}</small></h2>
+    <div class="bar"><span>people</span><i><b style="width:${ppl === null ? 0 : ppl * 100}%"></b></i><span>${pct(ppl)}</span></div>
+    <div class="bar m"><span>${g.best ? g.best.id : 'machine'}</span><i><b style="width:${best === null ? 0 : best * 100}%"></b></i><span>${pct(best)}</span></div>
+    <span class="state ${g.state === 'fallen' ? 'fallen' : ''}">${word[g.state] || g.state}</span>`;
+  shelf.append(a);
+  const scr = await makeScreen(a.querySelector('.screen'), { label: g.name });
+  scr.frame.style.pointerEvents = 'none';
+  scr.attract(await source(g.hash), 'shelf-' + g.id);
+}
+</script>
+</body>
+</html>

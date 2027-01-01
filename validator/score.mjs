@@ -36,19 +36,22 @@ const median = (a) => { if (!a.length) return 0; const s = [...a].sort((x, y) =>
 
 // input:
 //   epoch                                    number of this epoch
-//   games     [{ hash, id, name, say, born, maker, filedBlock, filedEpoch, ok, why }]
-//   machines  [{ hash, id, owner, filedBlock, ok, why }]
+//   games     [{ hash, id, name, say, born, maker, filedBlock, filedEpoch, ok, why, copyOf }]
+//   machines  [{ hash, id, owner, filedBlock, ok, why, copyOf }]
+//             filedBlock is the FIRST block this exact file was ever filed by anyone (see history in epoch.mjs):
+//             filing a file again, or filing somebody else's file, changes nothing and earns nothing.
 //   blind     { [gameHash]: { k, n } }                       the blind reference machine
 //   results   { [gameHash]: { [machineHash]: { k, n, sig } } }   sig = fingerprint of every tap it made
 //   plays     [{ game, seed, session, pass, ticks }]         human plays, already replayed
 export function score(input, P = PARAMS) {
   const HZ = 30;
   // ---- machines: a copy that behaves identically is the same machine; the earliest filing keeps it
-  const machines = input.machines.filter((m) => m.ok).map((m) => ({ ...m }));
+  const machines = input.machines.filter((m) => m.ok).map((m) => ({ ...m }));   // a file filed first by someone else arrives with copyOf set
   const sigOf = (m) => input.games.map((g) => ((input.results[g.hash] || {})[m.hash] || {}).sig || '-').join('|');
   const firstBySig = new Map();
   for (const m of [...machines].sort((a, b) => a.filedBlock - b.filedBlock || (a.hash < b.hash ? -1 : 1))) {
     const s = sigOf(m);
+    if (m.copyOf) continue;
     if (firstBySig.has(s)) m.copyOf = firstBySig.get(s); else firstBySig.set(s, m.hash);
   }
   const live = machines.filter((m) => !m.copyOf);
@@ -66,6 +69,7 @@ export function score(input, P = PARAMS) {
   const games = input.games.map((g) => {
     const out = { hash: g.hash, id: g.id, name: g.name, say: g.say, born: g.born, maker: g.maker, filedBlock: g.filedBlock, filedEpoch: g.filedEpoch };
     if (!g.ok) return { ...out, state: 'refused', why: g.why, credit: 0, bits: 0 };
+    if (g.copyOf) return { ...out, state: 'copy', copyOf: g.copyOf, credit: 0, bits: 0 };   // the same file, filed first by someone else
     const bl = input.blind[g.hash] || { k: 0, n: 0 };
     out.chance = bl.n ? bl.k / bl.n : 0;
     const plays = byGame.get(g.hash) || [], n = plays.length, k = plays.filter((p) => p.pass).length;
@@ -95,7 +99,7 @@ export function score(input, P = PARAMS) {
   const makerEarned = Math.max(0, ...games.map((g) => (g.state === 'standing' ? g.gap : 0)));   // the pot pays what its best game holds
 
   // ---- machines: paid for games they had never seen, that people can do
-  const gamesOK = games.filter((g) => g.fresh && g.state !== 'refused' && g.people && g.people.low >= P.easy);
+  const gamesOK = games.filter((g) => g.fresh && g.state !== 'refused' && g.state !== 'copy' && g.people && g.people.low >= P.easy);
   const mOut = machines.map((m) => {
     const o = { hash: m.hash, id: m.id, owner: m.owner, filedBlock: m.filedBlock };
     if (m.copyOf) return { ...o, state: 'copy', copyOf: m.copyOf, score: 0, cold: [] };
@@ -123,7 +127,7 @@ export function score(input, P = PARAMS) {
   const paid = Object.values(weights).reduce((a, b) => a + b, 0);
 
   // ---- the two numbers for the front page: people against the best machine, on games that are still fresh
-  const shown = games.filter((g) => g.fresh && g.people && g.people.n >= P.minPlays && g.state !== 'refused' && g.state !== 'too hard for people');
+  const shown = games.filter((g) => g.fresh && g.people && g.people.n >= P.minPlays && g.state !== 'refused' && g.state !== 'copy' && g.state !== 'too hard for people');
   const human = shown.length ? shown.reduce((a, g) => a + g.people.k / g.people.n, 0) / shown.length : null;
   const machine = shown.length ? shown.reduce((a, g) => a + (g.best ? g.best.k / g.best.n : 0), 0) / shown.length : null;
 

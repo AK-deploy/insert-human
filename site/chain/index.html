@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chain · Insert Human</title>
+<meta name="theme-color" content="#ffd23f"><link rel="icon" href="/assets/icon.svg"><link rel="stylesheet" href="/assets/ih.css">
+</head>
+<body>
+<header class="top"></header>
+<main class="page">
+  <h1 id="h">On chain</h1>
+  <div class="pair" id="pair"></div>
+  <div style="overflow-x:auto"><table id="t"></table></div>
+  <div class="prose" id="check"></div>
+</main>
+<script type="module">
+import { load, pct, chrome } from '/assets/common.js';
+chrome('/chain/');
+const { latest, chain } = await load();
+const short = (s) => (s && s.length > 14 ? s.slice(0, 6) + '…' + s.slice(-4) : s || '');
+const live = chain && chain.netuid !== null && chain.netuid !== undefined;
+document.getElementById('h').textContent = live ? 'Subnet ' + chain.netuid + ', Bittensor testnet' : 'Not on chain yet';
+const age = live && chain.weightsAgeBlocks !== undefined ? Math.round((chain.weightsAgeBlocks * 12) / 60) : null;
+document.getElementById('pair').innerHTML =
+  `<div><p class="big">${latest.epoch}</p><span>epoch scored</span></div>` +
+  `<div><p class="big">${pct(latest.burn)}%</p><span>of emission burned: nobody earned it</span></div>` +
+  (age !== null ? `<div><p class="big">${age} min</p><span>since the validator set weights</span></div>` : '');
+const rows = Object.entries(latest.weights).sort((a, b) => b[1] - a[1]);
+const who = (h) => { const g = latest.games.filter((x) => x.maker === h).map((x) => x.name); const m = latest.machines.filter((x) => x.owner === h).map((x) => x.id); return [...g.map((x) => 'game ' + x), ...m.map((x) => 'machine ' + x)].join(', '); };
+const uid = (h) => { const n = live && chain.neurons ? chain.neurons.find((x) => x.hotkey === h) : null; return n ? n.uid : ''; };
+const inc = (h) => { const n = live && chain.neurons ? chain.neurons.find((x) => x.hotkey === h) : null; return n && n.incentive !== undefined ? (n.incentive * 100).toFixed(1) + '%' : ''; };
+document.getElementById('t').innerHTML = '<tr><th>hotkey</th><th>uid</th><th>filed</th><th class="n">weight this epoch</th><th class="n">incentive on chain</th></tr>' +
+  (rows.length ? rows.map(([h, w]) => `<tr><td class="mono">${short(h)}</td><td>${uid(h)}</td><td>${who(h)}</td><td class="n"><b>${(w * 100).toFixed(1)}%</b></td><td class="n">${inc(h)}</td></tr>`).join('') : '<tr><td colspan="5">No one has earned anything yet.</td></tr>') +
+  `<tr><td>owner (burn)</td><td>0</td><td></td><td class="n">${(latest.burn * 100).toFixed(1)}%</td><td></td></tr>`;
+document.getElementById('check').innerHTML = '<h2>Check it yourself</h2><p>Every input to the score is in one file. Run the score again and compare.</p>' +
+  '<p><a href="/data/latest.json">latest.json</a> · <a href="https://github.com/AK-deploy/insert-human#check-an-epoch">how</a></p>';
+</script>
+</body>
+</html>

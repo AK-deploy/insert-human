@@ -19,8 +19,8 @@ ih1 <game|machine> <sha256 of the file, hex> <https url of the file>
 ```
 
 - The url must return exactly the bytes that hash to the sha256 (use a raw GitHub url pinned to a commit).
-- `filedBlock` is the block of that commitment. Filing again replaces the artifact and moves `filedBlock`.
-- A machine is scored only on games whose `filedBlock` is later than its own.
+- `filedBlock` on chain is the block of that commitment. The validator keeps a history of the FIRST block each exact file (by sha256) was filed, and by which hotkey, and scores with that: filing the same file again changes nothing, and filing somebody else's file earns nothing. The history is published in every epoch file.
+- A machine is scored only on games first filed later than the machine was.
 
 ## filed.json (chain snapshot, input to `validator/epoch.mjs`)
 
