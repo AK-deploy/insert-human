@@ -106,7 +106,9 @@ jobs:
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "First-filing history" && git push
+            git commit -m "First-filing history"
+            # somebody may have pushed while this run was scoring: take their work first, and try twice
+            git pull -q --rebase origin main && git push || { sleep 7; git pull -q --rebase origin main && git push; }
           fi
   next:
     needs: publish
