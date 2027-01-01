@@ -1,0 +1,70 @@
+"""Two helpers for tests/localnet.sh.
+
+  fund <network> <address> <tao>                 the local chain's dev account pays a new key
+  paid <network> <netuid> <receipt.json> <secs>  wait until the chain has opened the weights and
+                                                 paid an epoch, then compare pay with the weights
+"""
+
+import asyncio
+import json
+import sys
+import time
+
+import bittensor as bt
+
+
+async def fund(network, dest, tao):
+    from bittensor.keyfiles import Keypair
+    alice = Keypair.create_from_uri("//Alice")       # a public key: the local chain funds it at genesis
+    async with bt.Subtensor(network) as chain:
+        (await chain.execute(bt.Transfer(dest_ss58=dest, amount_tao=float(tao)), alice)).raise_for_failure()
+        print(f"{dest} has {(await chain.balances.get(dest)).tao} TAO")
+
+
+def row_of(rows, uid):
+    """The weights one UID set, as {uid: integer}, whatever shape the SDK returns."""
+    row = rows.get(uid) if isinstance(rows, dict) else None
+    if not row:
+        return {}
+    return {int(u): int(w) for u, w in (row.items() if isinstance(row, dict) else row)}
+
+
+async def paid(network, netuid, receipt_path, seconds):
+    netuid, want = int(netuid), json.load(open(receipt_path))
+    sent = {int(u): int(w) for u, w in want["chainWeights"].items()}
+    end, last = time.monotonic() + float(seconds), None
+    async with bt.Subtensor(network) as chain:
+        while time.monotonic() < end:
+            graph, rows = await asyncio.gather(chain.subnets.metagraph(netuid=netuid), chain.weights.weights(netuid=netuid))
+            on_chain = row_of(rows, 0)
+            pay = {n.uid: n.incentive for n in graph.neurons}
+            line = f"block {graph.block}: weights on chain {on_chain or 'none yet'}; incentive " + \
+                   " ".join(f"{u}:{p:.3f}" for u, p in pay.items() if p)
+            if line.split(": ", 1)[1] != last:
+                print(line, flush=True)
+                last = line.split(": ", 1)[1]
+            if on_chain and any(p > 0 for u, p in pay.items() if u != 0):
+                break
+            await asyncio.sleep(5)
+        else:
+            print("timed out: " + ("the weights never appeared on chain" if not on_chain else "the chain paid nobody"))
+            return 1
+        print(f"\n UID  sent  on chain  share of pay  (stake, emission per epoch)")
+        bad = []
+        total = sum(w for u, w in sent.items())
+        for n in graph.neurons:
+            s, c = sent.get(n.uid, 0), on_chain.get(n.uid, 0)
+            print(f" {n.uid:>3}  {s:>5}  {c:>8}  {pay[n.uid]:>11.4f}  ({n.total_stake.alpha:,.2f}, {n.emission.alpha:,.4f})")
+            if s != c:
+                bad.append(f"UID {n.uid}: sent {s}, the chain holds {c}")
+            if abs(pay[n.uid] - s / total) > 0.02:
+                bad.append(f"UID {n.uid}: weight share {s / total:.4f}, share of pay {pay[n.uid]:.4f}")
+        for b in bad:
+            print("MISMATCH " + b)
+        if not bad:
+            print("\nThe chain holds the weights we sent, and pays in proportion to them.")
+        return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run({"fund": fund, "paid": paid}[sys.argv[1]](*sys.argv[2:])))

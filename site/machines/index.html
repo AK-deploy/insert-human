@@ -23,7 +23,7 @@ for (const m of [...latest.machines].sort((a, b) => b.score - a.score)) {
   html += `<tr><td><b>${m.id}</b>${m.state === 'copy' ? ' (copy)' : ''}</td><td class="mono">${short(m.owner)}</td><td class="n">${m.filedBlock}</td><td class="n"><b>${pct(m.score)}</b></td>` +
     games.map((g) => { const r = (g.machines || []).find((x) => x.hash === m.hash); if (!r) return '<td class="n">--</td>'; return `<td class="n">${pct(r.k / r.n)} <i class="sq m${r.cold ? ' on' : ''}" title="${r.cold ? 'never seen: counts' : 'seen before: does not count'}" style="display:inline-block;width:11px;height:11px;border:2px solid var(--r);${r.cold ? 'background:var(--r)' : ''}"></i></td>`; }).join('') + '</tr>';
 }
-html += '<tr><td>blind tapper</td><td></td><td class="n"></td><td class="n"></td>' + games.map((g) => `<td class="n">${pct(g.chance)}</td>`).join('') + '</tr>';
+html += '<tr><td>luck</td><td></td><td class="n"></td><td class="n"></td>' + games.map((g) => `<td class="n">${pct(g.chance)}</td>`).join('') + '</tr>';
 document.getElementById('t').innerHTML = html;
 </script>
 </body>

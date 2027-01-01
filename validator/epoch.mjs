@@ -18,7 +18,9 @@ export const roundSeed = (evalHash, gameHash, k) => sha(`${evalHash}|${gameHash}
 // filing an old game again so that machines which had seen it look as if they had not.
 export function runEpoch(filed, plays, base = '.', history = {}) {
   const read = (x) => (x.source !== undefined ? x.source : readFileSync(resolve(base, x.path), 'utf8'));
+  // Two reference machines set the bar of luck for every game: one taps anywhere, one taps the middle.
   const blindSrc = readFileSync(new URL('../pool/machines/blind.js', import.meta.url), 'utf8');
+  const centreSrc = readFileSync(new URL('../pool/machines/centre.js', import.meta.url), 'utf8');
   const tempo = filed.tempo || 360;
   const firstFiling = (x, who) => {
     const source = read(x), hash = sha(source), seen = history[hash];
@@ -33,13 +35,16 @@ export function runEpoch(filed, plays, base = '.', history = {}) {
   const log = [];
 
   for (const g of games) {
-    const seeds = Array.from({ length: PARAMS.K }, (_, k) => roundSeed(g.evalHash || filed.blockHash, g.hash, k));
+    // Luck is measured on four times the rounds: on 100 rounds a fair four-answer game would
+    // cross the refuse line by chance about once in 33 epochs; on 400, about once in 30,000.
+    const seeds = Array.from({ length: PARAMS.K * 4 }, (_, k) => roundSeed(g.evalHash || filed.blockHash, g.hash, k));
     const mine = plays.filter((p) => p.game === g.hash);
     const first = room({ game: g.source, machine: blindSrc, seeds, plays: mine.map((p) => ({ seed: p.seed, taps: p.taps })) });
     const row = { hash: g.hash, maker: g.maker, filedBlock: g.filedBlock, filedEpoch: Math.floor(g.filedBlock / tempo), path: g.path, ok: first.ok, why: first.ok ? undefined : [first.why], copyOf: g.copyOf };
     if (first.ok) {
       Object.assign(row, first.meta);
-      input.blind[g.hash] = { k: first.k, n: first.n };
+      const mid = room({ game: g.source, machine: centreSrc, seeds });
+      input.blind[g.hash] = { k: Math.max(first.k, mid.ok ? mid.k : 0), n: first.n };
       mine.forEach((p, i) => input.plays.push({ game: g.hash, seed: p.seed, session: p.session, at: p.at, pass: first.plays[i].pass, ticks: first.plays[i].ticks }));
       input.results[g.hash] = {};
     }
@@ -67,7 +72,7 @@ export function runEpoch(filed, plays, base = '.', history = {}) {
   out.rawPlays = plays;                    // every play as it was sent: anyone can replay them
   out.history = history;
   const sources = {}; for (const x of [...games, ...machines]) sources[x.hash] = x.source;
-  sources[sha(blindSrc)] = blindSrc;
+  sources[sha(blindSrc)] = blindSrc; sources[sha(centreSrc)] = centreSrc;
   return { out, log, sources };
 }
 

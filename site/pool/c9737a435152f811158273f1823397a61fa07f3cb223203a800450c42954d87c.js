@@ -4,8 +4,8 @@
 export default {
   meta: { id: 'ghost', name: 'Ghost', say: 'A hidden patch is moving. Tap inside it.', ticks: 180, born: 'motion, 1974' },
   init(api) {
-    const r = 21 + api.irnd(6);
-    const cx = r + 8 + api.rnd() * (128 - 2 * (r + 8)), cy = r + 8 + api.rnd() * (128 - 2 * (r + 8));
+    const r = 15 + api.irnd(5);                   // small, and anywhere: the middle of the screen is no better a guess than any other spot
+    const cx = r + 6 + api.rnd() * (128 - 2 * (r + 6)), cy = r + 6 + api.rnd() * (128 - 2 * (r + 6));
     const th = api.rnd() * Math.TAU;
     const s = { cx, cy, r, dx: Math.cos(th) * 1.1, dy: Math.sin(th) * 1.1, dots: [], t: 0, pick: 0 };
     for (let i = 0; i < 260; i++) s.dots.push(spawn(s, api, true));

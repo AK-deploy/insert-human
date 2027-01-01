@@ -48,17 +48,17 @@ The rules fit on one page: [docs/INTERFACES.md](docs/INTERFACES.md). The six gam
 
 ## What was measured
 
-Machines against games, 100 rounds each, rounds drawn from a block hash. Printed by `node tools/table.mjs` from the epoch file.
+Machines against games, 100 rounds each, rounds drawn from a block hash. Luck is the better of two reference machines over 400 rounds: one taps anywhere, one taps the middle. Printed by `node tools/table.mjs` from the epoch file.
 
 <!-- table:machines -->
-| Game | Blind tapper | oddball | tracker | mover | People |
+| Game | Luck | oddball | tracker | mover | People |
 |---|---|---|---|---|---|
-| Blink | 13 of 100 | 17 of 100 | 66 of 100 (had seen it) | 1 of 100 (had seen it) | no plays yet |
-| Ghost | 13 of 100 | 19 of 100 | 0 of 100 (had seen it) | 100 of 100 (had seen it) | no plays yet |
-| Chase | 12 of 100 | 3 of 100 | 0 of 100 (had seen it) | 0 of 100 (had seen it) | no plays yet |
-| Shell | 16 of 100 | 11 of 100 | 83 of 100 | 16 of 100 | no plays yet |
-| Walker | 24 of 100 | 25 of 100 | 0 of 100 | 27 of 100 | no plays yet |
-| Mirror | 17 of 100 | 16 of 100 | 0 of 100 | 0 of 100 | no plays yet |
+| Blink | 46 of 400 | 17 of 100 | 66 of 100 (had seen it) | 1 of 100 (had seen it) | no plays yet |
+| Ghost | 59 of 400 | 12 of 100 | 0 of 100 (had seen it) | 100 of 100 (had seen it) | no plays yet |
+| Chase | 85 of 400 | 3 of 100 | 0 of 100 (had seen it) | 0 of 100 (had seen it) | no plays yet |
+| Shell | 76 of 400 | 11 of 100 | 83 of 100 | 16 of 100 | no plays yet |
+| Walker | 113 of 400 | 25 of 100 | 0 of 100 | 27 of 100 | no plays yet |
+| Mirror | 75 of 400 | 16 of 100 | 0 of 100 | 0 of 100 | no plays yet |
 
 Epoch 10, local run, rounds from block hash 0000000000. "Had seen it": the machine was filed after the game, so the result earns it nothing.
 <!-- /table -->

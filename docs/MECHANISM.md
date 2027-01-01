@@ -32,7 +32,7 @@ The owner writes no game and no machine after launch. The tasks come from miners
 For each game:
 
 - `people_low`: the lower 95% bound of the human pass rate, from counted plays. At most 3 plays per browser session count, and each round counts once.
-- `machine_high`: the upper 95% bound of the best machine's pass rate, whether or not that machine had seen the game. It is never taken below the blind tapper's rate (a reference machine that taps anywhere).
+- `machine_high`: the upper 95% bound of the best machine's pass rate, whether or not that machine had seen the game. It is never taken below luck: the better of two reference machines, one that taps anywhere and one that taps the middle of the screen, each over 400 rounds.
 - A game **stands** when people can do it (`people_low` at least 0.6, from at least 6 counted plays) and `people_low` is above `machine_high`. Otherwise it is waiting for players, too hard for people, or fallen.
 - A standing game's credit is **bits of evidence per second**: `KL(people_low || machine_high) / median seconds a person takes`. This is how much one play of the game tells you about whether the player is a person or the best machine, per second of a person's time.
 
@@ -40,7 +40,7 @@ For each maker: the sum of their best three games' credit. Filing more games tha
 
 For each machine:
 
-- Only games that people can do, and that were first filed **after** the machine, count. On each, its score is how far its lower-bound pass rate is above the blind tapper, scaled to 0..1.
+- Only games that people can do, and that were first filed **after** the machine, count. On each, its score is how far its lower-bound pass rate is above luck, scaled to 0..1.
 - Scores are averaged within each maker, then across makers. A machine fed answers by one maker gains at most that maker's one voice.
 - A machine whose taps are identical to an earlier machine's on every round is a copy and earns nothing.
 
@@ -88,7 +88,7 @@ Each row is a test that runs in under a second: `node --test tests/*.test.mjs`.
 | One browser session playing two hundred times | Three plays count | `score.test.mjs` |
 | Send the same winning round twice | Counts once | `score.test.mjs` |
 | A maker feeds one machine the answers | That machine gains one maker's voice, no more | `score.test.mjs` |
-| A game a blind tapper passes half the time | Refused | `score.test.mjs` |
+| A game that luck passes half the time (a tap anywhere, or a tap in the middle) | Refused | `score.test.mjs` |
 | A game or machine that reaches for the network, the clock or the page | Refused by the loader; and it runs fenced in any case | `console.test.mjs` |
 
 The attacks that still work are in `docs/UNSOLVED.md`.

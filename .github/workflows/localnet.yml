@@ -1,0 +1,35 @@
+# The subnet's whole life on a private chain that runs testnet's own code. See tests/localnet.sh.
+name: local chain
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['chain/**', 'validator/**', 'console/**', 'pool/**', 'tests/localnet*', 'tests/standin.mjs', '.github/workflows/localnet.yml']
+jobs:
+  life:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      chain:
+        image: ghcr.io/raofoundation/subtensor-localnet:testnet
+        ports: ['9944:9944']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: chain/requirements.txt
+      - run: pip install -q -r chain/requirements.txt
+      - name: Wait for the chain
+        run: |
+          for i in $(seq 1 60); do
+            if python -c "import asyncio, bittensor as bt
+          async def f():
+              async with bt.Subtensor('ws://127.0.0.1:9944') as c: print('block', await c.block())
+          asyncio.run(f())" 2>/dev/null; then exit 0; fi; sleep 5; done; exit 1
+      - name: From nothing to a paid epoch
+        run: tests/localnet.sh

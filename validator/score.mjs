@@ -12,7 +12,7 @@ export const PARAMS = Object.freeze({
   perSession: 3,      // one browser session counts at most this many plays per game
   freshEpochs: 400,   // a game can earn for this many epochs after it is filed (testnet: about 20 days)
   easy: 0.6,          // "people can do this": the low bound of the human pass rate is at least this
-  chanceMax: 0.34,    // a game that a blind tapper passes more often than this is refused
+  chanceMax: 0.34,    // a game that luck (a tap anywhere, or a tap in the middle) passes more often than this is refused
   topGames: 3,        // a maker is paid for their best three games, not for how many they file
   makerPot: 0.5,      // half of the emission is for games,
   machinePot: 0.5,    // half for machines; each pot pays out only what was earned
@@ -86,7 +86,7 @@ export function score(input, P = PARAMS) {
     out.state = out.chance > P.chanceMax ? 'refused' : !out.fresh ? 'retired' : n < P.minPlays ? 'waiting for people'
       : k / n < P.easy ? 'too hard for people' : out.people.low < P.easy ? 'waiting for people'
       : out.gap > 0 ? 'standing' : 'fallen';
-    if (out.chance > P.chanceMax) out.why = ['a blind tapper passes too often'];
+    if (out.chance > P.chanceMax) out.why = ['luck passes too often'];
     out.credit = out.state === 'standing' ? out.bits / Math.max(1, out.people.seconds) : 0;   // bits per second of a person's time
     return out;
   });
