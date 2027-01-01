@@ -84,8 +84,9 @@ function draw() {
   number(a, String(me).padStart(2, ' '), K); number(b, String(best).padStart(2, ' '), R);
   $('duel').setAttribute('aria-label', 'You passed ' + me + ' of ' + rounds.length + '. The best machine passed ' + best + ' of ' + rounds.length + '.');
   const n = rounds.length + (rounds.length === 1 ? ' round' : ' rounds');
-  $('tally').textContent = latest.line.people === null ? 'of ' + n
-    : 'of ' + n + '. Everyone so far: people ' + pct(latest.line.people) + '%, best machine ' + pct(latest.line.machine) + '%';
+  const lead = me > best ? 'You lead.' : me < best ? 'The machines lead.' : 'Level.';            // the thing to play for
+  $('tally').textContent = 'of ' + n + '. ' + lead + (latest.line.people === null ? ''
+    : ' Everyone so far: people ' + pct(latest.line.people) + '%, best machine ' + pct(latest.line.machine) + '%');
   const sq = (on, cls, title) => '<i class="sq' + cls + (on ? ' on' : '') + '" title="' + title + '"></i>';
   $('rounds').innerHTML = '<li class="head"><span></span><span>you</span><span class="m">machines</span></li>' + rounds.slice(0, 8).map((r) =>
     '<li><span>' + r.g.name + '</span><span>' + sq(r.me, '', 'you ' + (r.me ? 'passed' : 'failed')) + '</span><span>' +
