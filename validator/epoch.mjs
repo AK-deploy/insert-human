@@ -1,7 +1,7 @@
 // One epoch, start to finish, from a list of what is filed and what people played.
 //   node validator/epoch.mjs <filed.json> <plays.json> <out.json>
 // filed.json: { epoch, block, blockHash, tempo, games:[{source|path, maker, filedBlock, evalHash}], machines:[{source|path, owner, filedBlock}] }
-// plays.json: [{ game (hash), seed, taps, session, at }]
+// plays.json: [{ game (hash), seed, taps, session, seat, at }]     seat: the invited person's seat, or nothing for an open play
 // Everything that decides a weight is in the output file, so anyone can run this again and compare.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -16,8 +16,11 @@ export const roundSeed = (evalHash, gameHash, k) => sha(`${evalHash}|${gameHash}
 // The chain keeps only a hotkey's latest filing, so the validator carries this from epoch to epoch
 // (it is published with every epoch file). It closes two tricks: filing somebody else's file, and
 // filing an old game again so that machines which had seen it look as if they had not.
-export function runEpoch(filed, plays, base = '.', history = {}) {
+// memo: an optional Map. A run in the room depends only on the job it is given, so a caller that scores
+// many nearly equal epochs (tools/attacks.mjs) can keep the answers and not play the same rounds twice.
+export function runEpoch(filed, plays, base = '.', history = {}, memo = null) {
   const read = (x) => (x.source !== undefined ? x.source : readFileSync(resolve(base, x.path), 'utf8'));
+  const inRoom = (job) => { if (!memo) return room(job); const key = sha(JSON.stringify(job)); if (!memo.has(key)) memo.set(key, room(job)); return memo.get(key); };
   // Two reference machines set the bar of luck for every game: one taps anywhere, one taps the middle.
   const blindSrc = readFileSync(new URL('../pool/machines/blind.js', import.meta.url), 'utf8');
   const centreSrc = readFileSync(new URL('../pool/machines/centre.js', import.meta.url), 'utf8');
@@ -39,13 +42,13 @@ export function runEpoch(filed, plays, base = '.', history = {}) {
     // cross the refuse line by chance about once in 33 epochs; on 400, about once in 30,000.
     const seeds = Array.from({ length: PARAMS.K * 4 }, (_, k) => roundSeed(g.evalHash || filed.blockHash, g.hash, k));
     const mine = plays.filter((p) => p.game === g.hash);
-    const first = room({ game: g.source, machine: blindSrc, seeds, plays: mine.map((p) => ({ seed: p.seed, taps: p.taps })) });
+    const first = inRoom({ game: g.source, machine: blindSrc, seeds, plays: mine.map((p) => ({ seed: p.seed, taps: p.taps })) });
     const row = { hash: g.hash, maker: g.maker, filedBlock: g.filedBlock, filedEpoch: Math.floor(g.filedBlock / tempo), path: g.path, ok: first.ok, why: first.ok ? undefined : [first.why], copyOf: g.copyOf };
     if (first.ok) {
       Object.assign(row, first.meta);
-      const mid = room({ game: g.source, machine: centreSrc, seeds });
+      const mid = inRoom({ game: g.source, machine: centreSrc, seeds });
       input.blind[g.hash] = { k: Math.max(first.k, mid.ok ? mid.k : 0), n: first.n };
-      mine.forEach((p, i) => input.plays.push({ game: g.hash, seed: p.seed, session: p.session, at: p.at, pass: first.plays[i].pass, ticks: first.plays[i].ticks }));
+      mine.forEach((p, i) => input.plays.push({ game: g.hash, seed: p.seed, session: p.session, seat: p.seat || undefined, at: p.at, pass: first.plays[i].pass, ticks: first.plays[i].ticks }));
       input.results[g.hash] = {};
     }
     input.games.push(row);
@@ -56,9 +59,9 @@ export function runEpoch(filed, plays, base = '.', history = {}) {
     for (const g of games) {
       if (!input.results[g.hash]) continue;
       const seeds = Array.from({ length: PARAMS.K }, (_, k) => roundSeed(g.evalHash || filed.blockHash, g.hash, k));
-      const r = room({ game: g.source, machine: m.source, seeds });
+      const r = inRoom({ game: g.source, machine: m.source, seeds });
       if (!r.ok) { row.ok = false; row.why = [r.why]; break; }
-      input.results[g.hash][m.hash] = { k: r.k, n: r.n, sig: r.sig };
+      input.results[g.hash][m.hash] = { k: r.k, n: r.n, passed: r.passed, sig: r.sig };
     }
     input.machines.push(row);
     log.push(`machine ${row.id}: ${row.ok ? 'ok' : 'refused: ' + row.why}`);

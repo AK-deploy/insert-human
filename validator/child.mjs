@@ -18,15 +18,16 @@ try {
     const machine = compile(job.machine);
     const pm = probeMachine(machine);
     if (!pm.ok) throw new Error('machine refused: ' + pm.why.join('; '));
-    let k = 0, h = 2166136261;
+    let k = 0, h = 2166136261, passed = '';            // passed: one character per round, 1 = the machine won it
     const t0 = performance.now();
     for (const seed of job.seeds) {
       const r = machinePlay(game, seed, machine);
       if (r.pass) k++;
+      passed += r.pass ? '1' : '0';
       for (const tp of r.taps) { h ^= tp[0] + 1; h = Math.imul(h, 16777619); h ^= tp[1] * 131 + tp[2]; h = Math.imul(h, 16777619); }
       h ^= r.ticks; h = Math.imul(h, 16777619);
     }
-    out.k = k; out.n = job.seeds.length; out.sig = (h >>> 0).toString(16); out.ms = Math.round(performance.now() - t0);
+    out.k = k; out.n = job.seeds.length; out.passed = passed; out.sig = (h >>> 0).toString(16); out.ms = Math.round(performance.now() - t0);
   }
   if (job.plays) out.plays = job.plays.map((p) => { const r = replay(game, p.seed, p.taps); return { pass: r.pass, ticks: r.ticks }; });
 } catch (e) { out.ok = false; out.why = String((e && e.message) || e).slice(0, 300); }
