@@ -8,3 +8,8 @@ compatibility_date = "2026-12-01"
 binding = "DB"
 database_name = "insert-human"
 database_id = "d86ecadd-e206-4f3d-8337-2ba8082d5b5b"
+
+# The validator's scheduled job sends each epoch's results here. It proves itself with a key;
+# only the key's sha256 is written below, so this file gives nothing away.
+[vars]
+PUSH_KEY_SHA256 = "2773977e3cd678dad9cf14ea799aa6a8b31739131ed0f71b0cc88f2b77f2f6d4"

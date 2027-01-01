@@ -2,11 +2,13 @@
 import { eachDot } from './font.js';
 
 export const K = '#0b0d0c', Y = '#ffd23f', R = '#e23a2e';
+// The validator publishes to /api; the files under /data and /pool are what the repository held when the site was built.
+const first = async (urls, as) => { for (const u of urls) { try { const r = await fetch(u); if (r.ok) return await r[as](); } catch { /* try the next */ } } throw new Error('missing ' + urls[0]); };
 export async function load() {
-  const [latest, chain] = await Promise.all([fetch('/data/latest.json').then((r) => r.json()), fetch('/data/chain.json').then((r) => r.json()).catch(() => ({}))]);
+  const [latest, chain] = await Promise.all([first(['/api/latest', '/data/latest.json'], 'json'), first(['/api/chain', '/data/chain.json'], 'json').catch(() => ({}))]);
   return { latest, chain };
 }
-export const source = (hash) => fetch('/pool/' + hash + '.js').then((r) => { if (!r.ok) throw new Error('missing ' + hash); return r.text(); });
+export const source = (hash) => first(['/pool/' + hash + '.js', '/api/file/' + hash], 'text');
 export const pct = (x) => (x === null || x === undefined || Number.isNaN(x) ? '--' : String(Math.round(x * 100)));
 
 // The mark: the walker from the Walker game, eleven dots, on a tiny black screen.

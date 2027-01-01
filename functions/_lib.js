@@ -11,6 +11,7 @@ export async function ready(env) {
   await env.DB.batch([
     env.DB.prepare('CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, seed TEXT NOT NULL UNIQUE, taps TEXT NOT NULL, session TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS files (hash TEXT PRIMARY KEY, src TEXT NOT NULL)'),
   ]);
 }
 // One secret, made on first use and kept in the database, signs the rounds we hand out.
@@ -47,3 +48,12 @@ export function cleanPlay(b) {
   return { play: { game: b.game, seed: b.seed, token: b.token, session: b.session, taps } };
 }
 export const isGame = (g) => HEX64.test(g || '');
+
+// A stored document (the latest epoch, the chain snapshot), or 404.
+export async function doc(env, key, maxAge = 30) {
+  if (!env.DB) return json({ why: 'no database' }, 503);
+  await ready(env);
+  const row = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind('doc:' + key).first();
+  if (!row) return json({ why: 'nothing published yet' }, 404);
+  return new Response(row.v, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=' + maxAge, 'access-control-allow-origin': '*' } });
+}

@@ -1,0 +1,20 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Console, scoring, history and endpoint tests
+        run: node --test tests/*.test.mjs
+      - name: Score one epoch from the files in the repository
+        run: node validator/epoch.mjs tests/filed.local.json tests/plays.none.json /tmp/epoch.json /tmp/pool
+      - name: Score it again from the published files and compare
+        run: node tools/recheck.mjs /tmp/epoch.json /tmp/pool

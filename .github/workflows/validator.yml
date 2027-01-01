@@ -1,0 +1,99 @@
+# The validator, as a scheduled job. Every half hour: read what is filed, fetch what people
+# played, score, set weights, publish the epoch. It skips setting weights when it is too soon.
+#
+# Two jobs on purpose. "score" runs other people's games and machines and holds no secret.
+# "publish" holds the validator's hotkey and the site's publish key, and runs no filed code.
+name: validator
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: validator
+  cancel-in-progress: false
+env:
+  SITE: https://insert-human.pages.dev
+  NETUID: ${{ vars.NETUID }}
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        if: env.NETUID != ''
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: chain/requirements.txt
+      - name: What is filed on chain
+        if: env.NETUID != ''
+        run: |
+          pip install -q -r chain/requirements.txt
+          mkdir -p run && python chain/snapshot.py --netuid "$NETUID" --out run/filed.json
+      - name: Before the subnet exists, score the files in the repository
+        if: env.NETUID == ''
+        run: mkdir -p run
+      - name: What people played
+        run: node tools/fetch-plays.mjs "$SITE" run/plays.json
+      - name: Score
+        run: |
+          if [ -f run/filed.json ]; then FILED=run/filed.json; else FILED=tests/filed.local.json; fi
+          node validator/epoch.mjs "$FILED" run/plays.json run/epoch.json run/pool epochs/history.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epoch
+          path: |
+            run/epoch.json
+            run/pool
+            epochs/history.json
+          retention-days: 14
+  publish:
+    needs: score
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: epoch
+          path: got
+      - uses: actions/setup-python@v5
+        if: env.NETUID != ''
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: chain/requirements.txt
+      - name: Set weights and read the chain
+        if: env.NETUID != ''
+        env:
+          VALIDATOR_HOTKEY: ${{ secrets.VALIDATOR_HOTKEY }}
+          OWNER_COLDKEYPUB: ${{ secrets.OWNER_COLDKEYPUB }}
+        run: |
+          pip install -q -r chain/requirements.txt
+          umask 077 && mkdir -p "$RUNNER_TEMP/w/owner/hotkeys"
+          printf '%s' "$VALIDATOR_HOTKEY" > "$RUNNER_TEMP/w/owner/hotkeys/validator"
+          printf '%s' "$OWNER_COLDKEYPUB" > "$RUNNER_TEMP/w/owner/coldkeypub.txt"
+          python chain/weights.py got/run/epoch.json --netuid "$NETUID" --wallet owner --hotkey validator --wallet-path "$RUNNER_TEMP/w" --receipt got/run/receipt.json
+          python chain/status.py --netuid "$NETUID" --out got/run/chain.json
+          rm -rf "$RUNNER_TEMP/w"
+      - name: Publish the epoch to the site
+        env:
+          IH_PUSH_KEY: ${{ secrets.IH_PUSH_KEY }}
+        run: node tools/push.mjs "$SITE" got/run/epoch.json got/run/pool got/run/chain.json
+      - name: Keep the first-filing history
+        run: |
+          cp got/epochs/history.json epochs/history.json
+          if ! git diff --quiet -- epochs/history.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add epochs/history.json && git commit -m "First-filing history" && git push
+          fi
