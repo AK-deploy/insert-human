@@ -106,6 +106,6 @@ Every round and timing: [docs/MODEL-TEST.md](docs/MODEL-TEST.md).
 
 The full list, with what each weakness would earn an attacker today: [docs/UNSOLVED.md](docs/UNSOLVED.md).
 
-More: [how the scoring works](docs/MECHANISM.md) · [the cheat sheet](tools/attacks.mjs) · [for judges](JUDGES.md) · [who would pay](docs/MARKET.md) · [running the subnet](chain/LAUNCH.md)
+More: [how the scoring works](docs/MECHANISM.md) · [the cheat sheet](tools/attacks.mjs) · [for judges](JUDGES.md) · [who would pay](docs/MARKET.md) · [the deck](https://insert-human.pages.dev/deck.pdf) · [running the subnet](chain/LAUNCH.md)
 
 MIT licence. Built for the 2026 Bittensor Global Hackathon by Asish Kumar and Akash Kumar, starting 1 January 2027. The font is Atkinson Hyperlegible (Braille Institute, SIL Open Font License).

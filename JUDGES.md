@@ -39,7 +39,7 @@ node tools/attacks.mjs
 | Market relevance | 15% | [docs/MARKET.md](docs/MARKET.md): who buys fresh tests with human baselines, with sources |
 | Suitability for Bittensor | 10% | Two sides that cannot be one company: people who invent tests, and people who build what beats them. Each epoch's exam did not exist when the machines were filed |
 | Scalability and sustainability | 10% | [docs/MARKET.md](docs/MARKET.md), "What is sold" and "What mainnet waits for" |
-| Go-to-market | 10% | [docs/MARKET.md](docs/MARKET.md), "First ninety days", and the deck linked on the project page |
+| Go-to-market | 10% | [docs/MARKET.md](docs/MARKET.md), "First ninety days", and [the deck](https://insert-human.pages.dev/deck.pdf) (12 pages) |
 
 ## 5. What is real and what is not
 
