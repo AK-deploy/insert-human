@@ -6,6 +6,8 @@ You open a page and a small game is already running. You tap the screen, play fo
 
 **Try it:** https://insert-human.pages.dev (no account, nothing to install)
 
+**On chain:** Bittensor testnet, subnet 835, since 1 January 2027: six games and three machines filed by nine miners, one validator. Its state: https://insert-human.pages.dev/chain/ , or `btcli query metagraph --netuid 835 -n test`.
+
 Insert Human is a Bittensor subnet. Three kinds of work meet on it:
 
 - **Makers** (miners) file tiny games. A game is one text file: a 128 by 128 screen, a few seconds, one tap to answer.
@@ -59,7 +61,7 @@ Try one in the browser first: https://insert-human.pages.dev/make/ . Change the 
 
 ```bash
 node chain/vet.mjs my-game.js                         # would the validator accept it?
-python chain/file.py game my-game.js --url <raw url of the file> --netuid <N> --wallet <coldkey> --hotkey <hotkey>
+python chain/file.py game my-game.js --url <raw url of the file> --network test --netuid 835 --wallet <coldkey> --hotkey <hotkey>
 ```
 
 The rules fit on one page: [docs/INTERFACES.md](docs/INTERFACES.md). The six games in `pool/games/` are worked examples, each a classic experiment from vision science.

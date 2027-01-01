@@ -13,7 +13,7 @@ Then be a miner for a minute: https://insert-human.pages.dev/make/ . Change a nu
 ## 2. Look at the chain (one minute)
 
 - The subnet, its neurons and the age of the last weights: https://insert-human.pages.dev/chain/
-- Or yourself: `btcli query metagraph --netuid <N> -n test --json`
+- Testnet NetUID: **835**. Yourself: `btcli query metagraph --netuid 835 -n test --json`
 - Miners are on a different coldkey from the owner, so their incentive is paid, not burned.
 
 ## 3. Score an epoch yourself (two minutes)
