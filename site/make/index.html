@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make a game · Insert Human</title>
+<meta name="description" content="Edit a game in the browser, watch the machines try it, and see whether the validator would take it.">
+<meta name="theme-color" content="#ffd23f"><link rel="icon" href="/assets/icon.svg"><link rel="stylesheet" href="/assets/ih.css">
+</head>
+<body>
+<header class="top"></header>
+<main class="bench">
+  <section>
+    <h1>Make a game</h1>
+    <div class="screen" id="screen"></div>
+    <div class="acts">
+      <button id="play" class="go">Play it</button>
+      <button id="run">Run the machines</button>
+    </div>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <div class="runs" id="runs"></div>
+    <p class="how"><a href="https://github.com/AK-deploy/insert-human/blob/main/docs/INTERFACES.md">The rules, one page</a> · <a href="https://github.com/AK-deploy/insert-human#file-a-game-or-a-machine">File it</a></p>
+  </section>
+  <section>
+    <div class="tabs" id="tabs" role="group" aria-label="Start from"></div>
+    <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="The game, as text"></textarea>
+  </section>
+</main>
+<script type="module">
+// The workbench. Change the text on the right and the screen on the left is your game, at once.
+// Everything runs in the same sandboxed frame the arcade uses; nothing is sent anywhere.
+import { makeScreen } from '/assets/screen.js';
+import { load, source, chrome } from '/assets/common.js';
+chrome('/make/');
+const $ = (id) => document.getElementById(id), hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const { latest } = await load();
+const games = latest.games.filter((g) => g.state !== 'refused'), machines = latest.machines.filter((m) => m.state === 'live');
+const screen = await makeScreen($('screen'), { label: 'Your game' });
+const aside = Object.assign(document.createElement('div'), { hidden: true }); document.body.append(aside);
+const bench = await makeScreen(aside, { label: 'Counting rounds' });       // a second frame, out of sight, does the counting
+const REF = (await Promise.all(['blind', 'centre'].map((n) => fetch('/lib/' + n + '.js').then((r) => (r.ok ? r.text() : null)).catch(() => null)))).filter(Boolean);   // the two tappers that measure luck
+let ok = false, busy = false, timer = 0, stamp = 0;
+
+for (const g of games) { const b = document.createElement('button'); b.textContent = g.name; b.setAttribute('aria-pressed', 'false'); b.onclick = () => pick(g, b); $('tabs').append(b); }
+async function pick(g, b) { for (const x of $('tabs').children) x.setAttribute('aria-pressed', String(x === b)); $('code').value = await source(g.hash); changed(); }
+
+async function changed() {
+  const mine = ++stamp, src = $('code').value;
+  $('runs').innerHTML = '';
+  const v = await bench.vet(src).catch((e) => ({ ok: false, why: [e.message] }));
+  if (mine !== stamp) return;
+  ok = v.ok; $('play').disabled = $('run').disabled = !ok;
+  $('verdict').className = 'verdict' + (ok ? '' : ' no');
+  $('verdict').textContent = ok ? 'A validator would load this.' : 'Refused: ' + (v.why[0] || 'it does not load');
+  if (ok) screen.attract(src, 'bench'); else screen.stop();
+}
+$('code').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(changed, 350); });
+$('code').addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); const t = e.target, a = t.selectionStart; t.setRangeText('  ', a, t.selectionEnd, 'end'); } });
+screen.onwake = () => { if (ok && !busy) play(); };
+$('play').onclick = () => { if (ok && !busy) play(); };
+async function play() {
+  busy = true; $('verdict').className = 'verdict';
+  try { const r = await screen.play($('code').value, hex(32)); $('verdict').textContent = r.pass ? 'You passed.' : 'You did not pass. The answer is in yellow.'; } catch { $('verdict').textContent = ''; }
+  setTimeout(() => { busy = false; if (ok) screen.attract($('code').value, 'bench'); }, 1800);
+}
+
+const ROUNDS = 40;
+$('run').onclick = async () => {
+  if (!ok || busy) return; busy = true; $('run').disabled = true;
+  const src = $('code').value, seeds = Array.from({ length: ROUNDS }, () => hex(32)), rows = [];
+  // luck is the better of two tappers, one anywhere and one in the middle, as in the validator
+  const list = [{ id: 'luck', srcs: REF, luck: true }, ...await Promise.all(machines.map(async (m) => ({ id: m.id, srcs: [await source(m.hash)] })))].filter((m) => m.srcs.length);
+  $('runs').innerHTML = list.map((m) => `<div class="bar${m.luck ? '' : ' m'}"><span>${m.id}</span><i><b style="width:0%"></b></i><span>…</span></div>`).join('');
+  $('verdict').className = 'verdict'; $('verdict').textContent = 'The machines are playing ' + ROUNDS + ' rounds.';
+  for (let i = 0; i < list.length; i++) {
+    // Luck gets 400 rounds, as in the validator: on 40 a fair four-answer game would often look lucky. The tappers are quick.
+    const total = list[i].luck ? 400 : ROUNDS, step = list[i].luck ? 50 : 5, mine = list[i].luck ? Array.from({ length: total }, () => hex(32)) : seeds;
+    const got = list[i].srcs.map(() => 0); let n = 0;
+    for (let a = 0; a < total; a += step) {             // a few rounds at a time, so the page never stalls
+      for (let j = 0; j < list[i].srcs.length; j++) { const r = await bench.score(src, list[i].srcs[j], mine.slice(a, a + step)).catch(() => null); if (r) got[j] += r.k; }
+      n = Math.min(total, a + step); const k = Math.max(...got), row = $('runs').children[i];
+      row.querySelector('b').style.width = (100 * k / total) + '%'; row.lastElementChild.textContent = k + ' of ' + n;
+    }
+    rows.push({ ...list[i], k: Math.max(...got), n });
+  }
+  const luck = rows.find((r) => r.luck), best = rows.filter((r) => !r.luck).sort((a, b) => b.k - a.k)[0];
+  const lucky = luck && luck.k / luck.n > 0.34;
+  $('verdict').className = 'verdict' + (lucky ? ' no' : '');
+  $('verdict').textContent = lucky ? 'Refused: luck passes ' + luck.k + ' of ' + luck.n + '. The limit is 34 in 100.'
+    : best && best.k / best.n >= 0.6 ? best.id + ' already passes it. This game would earn nothing.'
+    : 'No machine passes it yet. Now it needs people: file it.';
+  busy = false; $('run').disabled = false;
+};
+
+const first = games.find((g) => g.id === (new URLSearchParams(location.search).get('game') || 'walker')) || games[0];
+pick(first, [...$('tabs').children][games.indexOf(first)]);
+</script>
+</body>
+</html>

@@ -17,7 +17,7 @@ function lib() {
 
 // Everything below this line, up to RUNNER_END, is text: it becomes the script inside the frame.
 function runner() {
-  /* global open, compile, probeGame, probeMachine, PALETTE, FONT, W */
+  /* global open, compile, vet, machinePlay, probeGame, probeMachine, PALETTE, FONT, W */
   const cv = document.getElementById('c'), ctx = cv.getContext('2d'), img = ctx.createImageData(W, W);
   const pal = PALETTE.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
   const over = new Uint8Array(W * W);                 // what the screen itself draws on top of a game; 255 = nothing
@@ -115,6 +115,15 @@ function runner() {
     const m = e.data || {};
     if (m.t === 'stop') { stop(); over.fill(255); paint(new Uint8Array(W * W)); }
     else if (m.t === 'attract' || m.t === 'play' || m.t === 'machine' || m.t === 'replay') start(m);
+    else if (m.t === 'vet') {                      // would a validator load this text? nothing is drawn
+      let ok = false, why = [], meta = null;
+      try { const v = vet(m.game); why = v.why.slice(); if (v.ok) { const g = compile(m.game), p = probeGame(g); ok = p.ok; why = p.why; meta = { name: g.meta.name, say: g.meta.say, ticks: g.meta.ticks }; } }
+      catch (e) { why = [String((e && e.message) || e).slice(0, 160)]; }
+      say({ t: 'done', id: m.id, ok, why, meta });
+    } else if (m.t === 'score') {                  // one machine, a handful of rounds, no picture
+      try { const g = compile(m.game), mc = compile(m.machine); let k = 0; for (const seed of m.seeds) if (machinePlay(g, seed, mc).pass) k++; say({ t: 'done', id: m.id, k, n: m.seeds.length }); }
+      catch (e) { say({ t: 'error', id: m.id, why: String((e && e.message) || e).slice(0, 160) }); }
+    }
   });
   paint(new Uint8Array(W * W));
   say({ t: 'ready' });
@@ -168,5 +177,7 @@ export async function makeScreen(el, { label = 'Game screen' } = {}) {
     play(game, seed, meta) { return run({ t: 'play', game, seed }, 20, meta); },
     machine(game, machine, seed, speed = 4) { return run({ t: 'machine', game, machine, seed, speed }, 30); },
     replay(game, seed, taps, who = 'person', speed = 2) { return run({ t: 'replay', game, seed, taps, who, speed }, 30); },
+    vet(game) { return run({ t: 'vet', game }, 20); },
+    score(game, machine, seeds) { return run({ t: 'score', game, machine, seeds }, 30); },
   };
 }

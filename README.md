@@ -52,6 +52,8 @@ UID 0: the chain lists 231.72 for it, of which 84.12 is the unearned share of mi
 
 ## File a game or a machine
 
+Try one in the browser first: https://insert-human.pages.dev/make/ . Change the text and the screen beside it is your game at once; one button runs every machine against it.
+
 ```bash
 node chain/vet.mjs my-game.js                         # would the validator accept it?
 python chain/file.py game my-game.js --url <raw url of the file> --netuid <N> --wallet <coldkey> --hotkey <hotkey>

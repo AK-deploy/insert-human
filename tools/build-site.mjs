@@ -15,6 +15,7 @@ let [epochPath, poolDir, chainPath] = process.argv.slice(2);
 mkdirSync(resolve(site, 'lib'), { recursive: true });
 cpSync(resolve(root, 'console/console.mjs'), resolve(site, 'lib/console.mjs'));
 cpSync(resolve(root, 'console/load.mjs'), resolve(site, 'lib/load.mjs'));
+for (const ref of ['blind', 'centre']) cpSync(resolve(root, `pool/machines/${ref}.js`), resolve(site, `lib/${ref}.js`));   // the two reference tappers that measure luck
 
 let out, sources = null;
 const cached = resolve(site, 'data/latest.json');

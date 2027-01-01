@@ -55,7 +55,7 @@ export function duel(el, people, machine) {
 export function chrome(current) {
   const top = document.querySelector('.top');
   top.innerHTML = '<a class="mark" href="/" aria-label="Insert Human, home"><canvas aria-hidden="true"></canvas><span>Insert Human</span></a><nav>' +
-    [['/games/', 'Games'], ['/machines/', 'Machines'], ['/chain/', 'Chain'], ['/unsolved/', 'Limits']]
+    [['/games/', 'Games'], ['/machines/', 'Machines'], ['/make/', 'Make'], ['/chain/', 'Chain'], ['/unsolved/', 'Limits']]
       .map(([h, t]) => `<a href="${h}"${h === current ? ' aria-current="page"' : ''}>${t}</a>`).join('') + '</nav>';
   walker(top.querySelector('canvas'));
 }
