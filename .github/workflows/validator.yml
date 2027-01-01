@@ -3,14 +3,16 @@
 #
 # Two jobs on purpose. "score" runs other people's games and machines and holds no secret.
 # "publish" holds the validator's hotkey and the site's publish key, and runs no filed code.
+#
+# GitHub's own timer is often late and sometimes skips a turn, and a validator that stays quiet
+# for 5,000 blocks stops counting. So a third job, "next", starts the run after this one: it waits
+# 25 minutes (in an environment with a wait timer, which uses no machine) and starts the workflow
+# again, unless a newer run is already going.
 name: validator
 on:
   schedule:
     - cron: '7,37 * * * *'
   workflow_dispatch:
-concurrency:
-  group: validator
-  cancel-in-progress: false
 env:
   SITE: https://insert-human.pages.dev
   NETUID: ${{ vars.NETUID }}
@@ -18,6 +20,7 @@ jobs:
   score:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency: validator-score
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,6 +58,7 @@ jobs:
     needs: score
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency: validator-publish
     permissions:
       contents: write
     steps:
@@ -97,3 +101,19 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add epochs/history.json && git commit -m "First-filing history" && git push
           fi
+  next:
+    needs: publish
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: next-epoch
+    permissions:
+      actions: write
+    steps:
+      - name: Start the run after this one, unless a newer one is already going
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newer=$(gh run list -R "$GITHUB_REPOSITORY" --workflow validator.yml --limit 30 --json databaseId,status --jq "[.[] | select(.databaseId > $GITHUB_RUN_ID and .status != \"completed\")] | length")
+          if [ "$newer" = "0" ]; then gh workflow run validator.yml -R "$GITHUB_REPOSITORY"; else echo "a newer run is going: leaving it to that one"; fi
+
