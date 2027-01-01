@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 T=${IH_TMP:-$(mktemp -d)}
 export BT_NETWORK=${BT_NETWORK:-ws://127.0.0.1:9944}
 export BT_WALLET_PATH=$T/wallets IH_SECRET=$T/miners.txt FUND_TAO=${FUND_TAO:-20}
+export MAX_SUBNET_TAO=${MAX_SUBNET_TAO:-2000}            # a local chain asks 1,000 TAO for a subnet; testnet asks 1
 export IH_VENV=${IH_VENV:-$(dirname "$(command -v python)")}
 export REPO_URL=${REPO_URL:-https://github.com/AK-deploy/insert-human} SITE_URL=${SITE_URL:-https://insert-human.pages.dev}
 export RAW_URL=${RAW_URL:-https://raw.githubusercontent.com/AK-deploy/insert-human/$(git rev-parse HEAD)}
@@ -23,7 +24,7 @@ step() { printf '\n######## %s\n' "$*"; }
 step "A throwaway owner key, funded by the local chain's dev account"
 "$IH_VENV/btcli" --wallet-path "$BT_WALLET_PATH" wallet create -w owner -H validator --no-password >/dev/null 2>&1
 OWNER=$(on chain/state.py --json | "$PY" -c 'import json,sys; print(json.load(sys.stdin)["ownerAddress"])')
-"$PY" tests/localnet_check.py fund "$BT_NETWORK" "$OWNER" 1000
+"$PY" tests/localnet_check.py fund "$BT_NETWORK" "$OWNER" 5000
 
 step "Launch"
 chain/launch.sh

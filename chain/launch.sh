@@ -21,6 +21,7 @@ VENV=${IH_VENV:-$WORK/sdk-trial/.venv/bin}
 SECRET=${IH_SECRET:-$(dirname "$WALLETS")/wallet-create-miners.txt}   # holds the mnemonics: never print it
 NET=${BT_NETWORK:-test}
 FUND=${FUND_TAO:-0.1}                                    # nine registrations cost about 0.03
+MAXCOST=${MAX_SUBNET_TAO:-1.1}                           # stop rather than pay more for the subnet (a local chain asks 1,000)
 MINERS=(mk1 mk2 mk3 mk4 mk5 mk6 mc1 mc2 mc3)
 # The order matters: a machine is paid only for games filed after it.
 FILINGS=(mc1:machine:oddball
@@ -68,7 +69,7 @@ look; echo "owner $S_OWNER_TAO TAO, miners $S_MINERS_TAO TAO, subnet ${S_NETUID:
 
 if want subnet; then say "2. The subnet: wait for the slot and take it"
   if [[ -n $S_NETUID ]]; then skip "subnet $S_NETUID"
-  else "$VENV/python" chain/slot.py --network "$NET" --wallet-path "$WALLETS" --wallet owner --hotkey validator ${DRY:+--dry-run}; look; fi
+  else "$VENV/python" chain/slot.py --network "$NET" --wallet-path "$WALLETS" --wallet owner --hotkey validator --max-cost "$MAXCOST" ${DRY:+--dry-run}; look; fi
 fi
 
 if want start; then say "3. Start it: until then nobody can be paid"
