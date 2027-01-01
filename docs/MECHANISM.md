@@ -74,7 +74,38 @@ This moves the trust to where Bittensor already puts it: a validator's word, wei
 Printed by `node tools/worked.mjs epoch.json` from a stored epoch.
 
 <!-- worked -->
-Not filled in yet: it waits for an epoch in which people have played on the subnet. Until then, `node tools/worked.mjs` prints the same table for any epoch file you give it.
+Epoch 10, a local run, not on chain. 72 plays from 4 seats (invited people), and 0 from the open arcade, which move nothing. **These plays are stand-ins made by a script (`tests/standin.mjs`), to show the arithmetic; nobody played them**.
+
+| Game | People pass | lower bound | Best machine, or luck | upper bound | Gap | Bits | Seconds | Credit | State |
+|---|---|---|---|---|---|---|---|---|---|
+| Blink | 12 of 12 | 0.82 | tracker, 66 of 100 | 0.73 | 0.08 | 0.03 | 3.8 | 0.007 | standing |
+| Ghost | 12 of 12 | 0.82 | mover, 100 of 100 | 1.00 | 0.00 | 0.00 | 0.9 | 0.000 | fallen |
+| Chase | 12 of 12 | 0.82 | luck, 15.5% | 0.19 | 0.63 | 1.34 | 1.3 | 1.058 | standing |
+| Shell | 12 of 12 | 0.82 | tracker, 77 of 100 | 0.83 | 0.00 | 0.00 | 3.9 | 0.000 | fallen |
+| Walker | 12 of 12 | 0.82 | oddball, 27 of 100 | 0.35 | 0.47 | 0.67 | 1.1 | 0.606 | standing |
+| Mirror | 12 of 12 | 0.82 | oddball, 29 of 100 | 0.37 | 0.45 | 0.61 | 0.5 | 0.606 | standing |
+
+Gap = lower bound minus upper bound. Bits = KL(lower || upper). Credit = bits per second of a person's time, for standing games only.
+
+**Makers.** The maker pot is 50.0% of the epoch. It pays out the largest gap any standing game holds: 62.9% of the pot, which is 31.4% of the epoch, split by credit (a maker's best 3 games).
+
+| Maker | Credit | Weight |
+|---|---|---|
+| M1 | 0.007 | 0.1% |
+| M2 | 1.058 | 14.6% |
+| M3 | 1.212 | 16.7% |
+
+**Machines.** The machine pot is 50.0% of the epoch. Each machine is paid its score: together 10.5% of the pot, which is 5.2% of the epoch.
+
+| Machine | Games filed after it that people pass: rounds it wins, and how many of those no earlier machine wins | Score | Weight |
+|---|---|---|---|
+| oddball | blink 17 of 100, 17 new of 100 open; ghost 7 of 100, 7 new of 100 open; chase 6 of 100, 6 new of 100 open; shell 22 of 100, 22 new of 100 open; walker 27 of 100, 27 new of 100 open; mirror 29 of 100, 29 new of 100 open | 0.004 | 0.2% |
+| tracker | shell 77 of 100, 77 new of 100 open; walker 0 of 100, 0 new of 100 open; mirror 0 of 100, 0 new of 71 open | 0.101 | 5.0% |
+| mover | shell 18 of 100, 8 new of 23 open; walker 19 of 100, 19 new of 100 open; mirror 0 of 100, 0 new of 71 open | 0.000 | 0.0% |
+
+On each game, in the order the machines were filed: the rounds still open are those no earlier credited machine wins; a machine's credit is how far its win rate on the open rounds (lower bound) stands above luck (upper bound), scaled to 0..1, times the share of rounds that were open. Its score is that credit averaged over every game people can do, each maker one voice.
+
+**Burned:** 63.3% of the epoch goes to UID 0.
 <!-- /worked -->
 
 ## Why these choices
