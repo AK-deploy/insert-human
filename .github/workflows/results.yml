@@ -38,7 +38,7 @@ jobs:
           echo "published=$(node -e "console.log(JSON.parse(require('fs').readFileSync('/tmp/results.json','utf8')).published)")" >> "$GITHUB_OUTPUT"
           echo "site: $(curl -s -o /dev/null -m 20 -w '%{http_code}' https://insert-human.pages.dev/api/latest)"
           echo "real: $REAL; already stopped: $([ -f .github/stop-now ] && echo yes || echo no)"
-      - name: The winners are recorded: write the note and start the stop
+      - name: "The winners are recorded: write the note and start the stop"
         if: steps.ask.outputs.published == 'true' && env.REAL == 'true' && hashFiles('.github/stop-now') == ''
         run: |
           # not before the submission deadline, whatever the data says

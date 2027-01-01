@@ -7,10 +7,11 @@ const HACKATHON = '1ca13dd3-92b5-424a-ac58-77d2a4083b11', OURS = 'Insert Human';
 const Q = 'query P($filter: ProjectFilterInput!, $page: Int, $limit: Int) { projects(filter: $filter, page: $page, limit: $limit) { data { name winner { name place prize type } rewards { name } } total } }';
 const rows = [];
 for (let page = 1; page < 40; page++) {
-  const r = await fetch('https://api.hackquest.io/graphql', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://www.hackquest.io', 'user-agent': 'Mozilla/5.0' },
+  const r = await fetch('https://api.hackquest.io/graphql', { signal: AbortSignal.timeout(60000), method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://www.hackquest.io', 'user-agent': 'Mozilla/5.0' },
     body: JSON.stringify({ query: Q, variables: { page, limit: 50, filter: { orderBy: [{ updatedAt: 'desc' }], hackathonId: HACKATHON } } }) });
-  const j = await r.json();
-  if (!r.ok || j.errors) { console.log(JSON.stringify({ published: false, error: (j.errors && j.errors[0] && j.errors[0].message) || 'status ' + r.status, checked: rows.length })); process.exit(0); }
+  // an answer that cannot be read is never a result: say so and end
+  let j = null; try { j = JSON.parse(await r.text()); } catch { /* not JSON */ }
+  if (!r.ok || !j || j.errors || !j.data) { console.log(JSON.stringify({ published: false, error: (j && j.errors && j.errors[0] && j.errors[0].message) || 'status ' + r.status, checked: rows.length })); process.exit(0); }
   const p = j.data.projects; rows.push(...p.data);
   if (!p.data.length || rows.length >= p.total) break;
   await new Promise((s) => setTimeout(s, 500));
