@@ -65,6 +65,15 @@ Epoch 10, local run, rounds from block hash 0000000000. "Had seen it": the machi
 
 People: see the live page. Every number there is a count of real plays, and the list of plays is public at `/api/plays`.
 
+**A frontier model** (Claude Fable 5.2, the model that built this, pictures in and taps out, no code reading the game):
+
+| How it played | Result |
+|---|---|
+| Clock stopped: a round laid out as 24 stills, minutes to think | 5 of 6 games, one round each. It failed Ghost, where no single picture shows anything. |
+| Clock running: a real browser, screenshots and clicks | 1 of 8 rounds. One look-and-tap took 7.2 to 12.9 seconds; a round lasts 6 to 7.5. |
+
+Every round and timing: [docs/MODEL-TEST.md](docs/MODEL-TEST.md).
+
 ## What it cannot do
 
 - **It cannot prove that a person played.** A play proves that the taps win the round, not whose hand made them. The human rate comes from an open arcade; a maker can play their own game.
