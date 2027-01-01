@@ -19,6 +19,11 @@ export const roundSeed = (evalHash, gameHash, k) => sha(`${evalHash}|${gameHash}
 // memo: an optional Map. A run in the room depends only on the job it is given, so a caller that scores
 // many nearly equal epochs (tools/attacks.mjs) can keep the answers and not play the same rounds twice.
 export function runEpoch(filed, plays, base = '.', history = {}, memo = null) {
+  // The memory belongs to one subnet. Handed another subnet's (or a run with no subnet's), it is not used:
+  // a block number from somewhere else would make every real filing look like a copy of an older one.
+  const subnet = filed.netuid ?? null;
+  if (Object.keys(history).length && (history['@subnet'] ?? null) !== subnet) for (const k of Object.keys(history)) delete history[k];
+  history['@subnet'] = subnet;
   const read = (x) => (x.source !== undefined ? x.source : readFileSync(resolve(base, x.path), 'utf8'));
   const inRoom = (job) => { if (!memo) return room(job); const key = sha(JSON.stringify(job)); if (!memo.has(key)) memo.set(key, room(job)); return memo.get(key); };
   // Two reference machines set the bar of luck for every game: one taps anywhere, one taps the middle.

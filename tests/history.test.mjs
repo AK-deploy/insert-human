@@ -24,3 +24,14 @@ test('the same file filed by a second hotkey is marked a copy of the first', () 
   const r = runEpoch({ epoch: 1, block: 400, blockHash: H, games: [{ source: mirror, maker: 'K1', filedBlock: 100 }, { source: mirror, maker: 'K2', filedBlock: 150 }], machines: [] }, [], '.', {});
   assert.deepEqual(r.out.games.map((g) => [g.maker, g.state]), [['K1', 'waiting for people'], ['K2', 'copy']]);
 });
+
+test('a memory of first filings from another subnet, or from no subnet, is not used', () => {
+  const mirror = src('games/mirror.js');
+  const rehearsal = runEpoch({ epoch: 1, block: 400, blockHash: H, games: [{ source: mirror, maker: 'M1', filedBlock: 100 }], machines: [] }, [], '.', {});
+  // the same file, now filed for real on subnet 835 by a real hotkey at a real block
+  const real = runEpoch({ netuid: 835, epoch: 24411, block: 8788049, blockHash: H, games: [{ source: mirror, maker: '5Cm', filedBlock: 8787997 }], machines: [] }, [], '.', rehearsal.out.history);
+  assert.deepEqual(real.out.games.map((g) => [g.maker, g.state, g.filedBlock]), [['5Cm', 'waiting for people', 8787997]]);
+  assert.equal(real.out.history['@subnet'], 835);
+  const next = runEpoch({ netuid: 835, epoch: 24412, block: 8788409, blockHash: H, games: [{ source: mirror, maker: '5Cm', filedBlock: 8788300 }], machines: [] }, [], '.', real.out.history);
+  assert.equal(next.out.games[0].filedBlock, 8787997);              // on its own subnet the memory holds
+});
