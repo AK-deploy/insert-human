@@ -86,6 +86,8 @@ jobs:
           umask 077 && mkdir -p "$RUNNER_TEMP/w/owner/hotkeys"
           printf '%s' "$VALIDATOR_HOTKEY" > "$RUNNER_TEMP/w/owner/hotkeys/validator"
           printf '%s' "$OWNER_COLDKEYPUB" > "$RUNNER_TEMP/w/owner/coldkeypub.txt"
+          # the wallet library also wants the hotkey's public half as its own file: it is the key file without the secret fields
+          python -c "import json,sys; d=json.load(open(sys.argv[1])); json.dump({k: d[k] for k in ('signingScheme','publicKey','accountId','ss58Address','cryptoType','accountType') if k in d}, open(sys.argv[1]+'pub.txt','w'))" "$RUNNER_TEMP/w/owner/hotkeys/validator"
           python chain/weights.py got/run/epoch.json --netuid "$NETUID" --wallet owner --hotkey validator --wallet-path "$RUNNER_TEMP/w" --receipt got/run/receipt.json
           python chain/status.py --netuid "$NETUID" --out got/run/chain.json
           rm -rf "$RUNNER_TEMP/w"
